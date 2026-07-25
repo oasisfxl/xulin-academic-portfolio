@@ -1,0 +1,125 @@
+.shell {
+  position: relative;
+  isolation: isolate;
+  margin-block: 2rem;
+}
+
+.shell pre {
+  margin: 0;
+  padding-top: 3.65rem;
+}
+
+.copyButton {
+  position: absolute;
+  z-index: 3;
+  top: 0.7rem;
+  right: 0.7rem;
+  display: inline-flex;
+  min-width: 5.2rem;
+  height: 2rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      circle at 28% -35%,
+      rgba(255, 255, 255, 0.19),
+      transparent 58%
+    ),
+    rgba(19, 19, 22, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 8px 24px rgba(0, 0, 0, 0.24);
+  color: rgba(255, 255, 255, 0.64);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  opacity: 0.78;
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    color 220ms ease,
+    opacity 220ms ease,
+    transform 160ms ease;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.copyButton::before {
+  position: absolute;
+  inset: -45% -30%;
+  background: linear-gradient(
+    112deg,
+    transparent 28%,
+    rgba(223, 232, 247, 0.04) 39%,
+    rgba(245, 248, 255, 0.38) 49%,
+    rgba(187, 204, 230, 0.08) 59%,
+    transparent 70%
+  );
+  content: "";
+  transform: translateX(-62%) rotate(2deg);
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.copyButton:hover {
+  border-color: rgba(214, 225, 242, 0.4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 0 0 1px rgba(169, 187, 215, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.3);
+  color: rgba(255, 255, 255, 0.94);
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.copyButton:hover::before {
+  transform: translateX(62%) rotate(2deg);
+}
+
+.copyButton:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.copyButton:focus-visible {
+  border-color: rgba(223, 232, 247, 0.58);
+  outline: 2px solid rgba(174, 190, 218, 0.28);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.copied {
+  border-color: rgba(187, 205, 231, 0.38);
+  color: rgba(230, 237, 248, 0.96);
+  opacity: 1;
+}
+
+.failed {
+  border-color: rgba(210, 176, 139, 0.45);
+  color: rgba(232, 208, 181, 0.92);
+  opacity: 1;
+}
+
+.label {
+  position: relative;
+  z-index: 1;
+  display: block;
+  white-space: nowrap;
+}
+
+@media (hover: none) {
+  .copyButton {
+    opacity: 0.92;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copyButton,
+  .copyButton::before {
+    transition-duration: 0.01ms;
+  }
+}

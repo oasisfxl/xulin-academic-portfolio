@@ -48,6 +48,9 @@ type TranslationKey =
   | "about.bodyB"
   | "about.focus"
   | "about.systems"
+  | "code.copy"
+  | "code.copied"
+  | "code.copyFailed"
   | "footer.copyright"
   | "footer.email"
   | "footer.projects";
@@ -97,6 +100,9 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
       "This site is a static research portfolio for projects, papers, reproductions, and working notes, with room for early project signals and mature technical writeups to coexist.",
     "about.focus": "Focus: Robot Learning",
     "about.systems": "Systems: Humanoid Manipulation",
+    "code.copy": "Copy",
+    "code.copied": "Copied",
+    "code.copyFailed": "Try again",
     "footer.copyright":
       "© 2026 Xulin Fu. Built for research notes and project traces.",
     "footer.email": "email",
@@ -143,6 +149,9 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
       "这个网站用于整理项目、论文、复现与工作笔记，让早期研究信号和成熟技术文档可以并行存在。",
     "about.focus": "方向：机器人学习",
     "about.systems": "系统：人形机器人操作",
+    "code.copy": "复制",
+    "code.copied": "已复制",
+    "code.copyFailed": "重试",
     "footer.copyright": "© 2026 Xulin Fu. 用于记录研究项目与技术笔记。",
     "footer.email": "邮箱",
     "footer.projects": "项目",

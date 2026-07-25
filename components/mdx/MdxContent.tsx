@@ -1,4 +1,5 @@
 import { Callout } from "@/components/mdx/Callout";
+import { CodeBlock } from "@/components/mdx/CodeBlock";
 import { ExternalVideo } from "@/components/mdx/ExternalVideo";
 import { Figure } from "@/components/mdx/Figure";
 import { Video } from "@/components/mdx/Video";
@@ -15,6 +16,7 @@ const components = {
   Callout,
   ExternalVideo,
   Figure,
+  pre: CodeBlock,
   Video,
 };
 
