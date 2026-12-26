@@ -1,6 +1,9 @@
 "use client";
 import {
   MDXEditor,
+  realmPlugin,
+  translation$,
+  type Translation,
   headingsPlugin,
   listsPlugin,
   quotePlugin,
@@ -133,7 +136,7 @@ function MediaBlock({ mdastNode }: JsxEditorProps) {
       )}
       <div>
         <input
-          aria-label="Caption"
+          aria-label={zh ? "说明" : "Caption"}
           placeholder={zh ? "添加说明" : "Add a caption"}
           value={read("caption")}
           onChange={(e) =>
@@ -205,6 +208,26 @@ const labels: Record<string, string> = {
   Edit: "编辑",
   Remove: "移除",
 };
+function translate(zh: boolean): Translation {
+  return (_, label, values) => {
+    const text = zh
+      ? labels[label] || label.replace(/^Heading /, "标题 ")
+      : label;
+    return text.replace(/\{\{(\w+)\}\}/g, (match, key) =>
+      String(values?.[key] ?? match),
+    );
+  };
+}
+const chinese = translate(true);
+const english = translate(false);
+// MDXEditor only reads its translation prop at mount. Keep the undo stack on locale changes.
+const languagePlugin = realmPlugin<Translation>({
+  update(realm, language) {
+    if (language && realm.getValue(translation$) !== language)
+      realm.pub(translation$, language);
+  },
+});
+
 type Props = {
   editorRef: RefObject<MDXEditorMethods | null>;
   value: string;
@@ -231,10 +254,9 @@ export default function RichEditor({
       onError={onError}
       placeholder={zh ? "开始写作…" : "Start writing…"}
       contentEditableClassName="doc-prose rich-body"
-      translation={(_, label) =>
-        zh ? labels[label] || label.replace(/^Heading /, "标题 ") : label
-      }
+      translation={zh ? chinese : english}
       plugins={[
+        languagePlugin(zh ? chinese : english),
         headingsPlugin(),
         listsPlugin(),
         quotePlugin(),

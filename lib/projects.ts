@@ -47,6 +47,7 @@ function contentProject(
     visibility: meta.visibility,
     featured: meta.featured ?? existing?.featured ?? false,
     cover: meta.cover || existing?.cover,
+    coverFit: meta.coverFit ?? existing?.coverFit,
     coverTone: meta.coverTone || existing?.coverTone,
     description: meta.summary || existing?.description || "",
     tags: meta.tags.length > 0 ? meta.tags : (existing?.tags ?? []),

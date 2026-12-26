@@ -1,6 +1,8 @@
 import type { ContentDocument, ContentKind, ContentMeta } from "@/lib/content";
 import type { Project } from "@/data/projects";
 import { parse, stringify } from "yaml";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { toString } from "mdast-util-to-string";
 import { defaultCoverTone } from "@/lib/covers";
 
 export type StudioDocument = ContentDocument & { kind: ContentKind };
@@ -67,6 +69,7 @@ export function createDraft(
             tags: project.tags,
             year: project.year,
             cover: project.cover,
+            coverFit: project.coverFit,
             visibility: project.visibility,
             links: project.links,
             featured: project.featured,
@@ -108,6 +111,7 @@ export function importDraft(text: string, fileName: string) {
   m.relatedProjects = strings(raw.relatedProjects);
   m.featured = raw.featured === true;
   m.cover = str(raw.cover);
+  if (raw.coverFit === "contain") m.coverFit = "contain";
   if (["mist", "iris", "sage", "pearl", "antique"].includes(raw.coverTone))
     m.coverTone = raw.coverTone;
   if (d.kind === "notes") m.date = str(raw.date) || today();
@@ -120,11 +124,28 @@ export function importDraft(text: string, fileName: string) {
   );
   return d;
 }
-export function excerpt(body: string) {
-  return body
-    .replace(/```[\s\S]*?```|<[^>]+>|!\[.*?\]\(.*?\)/g, " ")
-    .replace(/\[(.*?)\]\(.*?\)/g, "$1")
-    .replace(/[#*_>`|]/g, "")
+// Chat tools may copy either the code block contents or the enclosing Markdown fence.
+export function pastedDraft(text: string) {
+  const source = text
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n?/g, "\n")
+    .trim();
+  const wrapper = source.match(
+    /^(`{3,}|~{3,})[ \t]*(?:markdown|md|mdx)[ \t]*\n([\s\S]*?)\n\1$/i,
+  );
+  const draft = importDraft((wrapper?.[2] ?? source).trim(), "");
+  if (!draft.body.trim()) throw Error("Empty draft");
+  draft.meta.featured = false;
+  return draft;
+}
+export function excerpt(body: string, tree = fromMarkdown(body)) {
+  const paragraphs = tree.children.filter((node) => node.type === "paragraph");
+  return paragraphs
+    .map((node) =>
+      toString(node, { includeImageAlt: false, includeHtml: false }),
+    )
+    .filter((line) => !/\|\s*:?-{2,}:?\s*\|/.test(line))
+    .join(" ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 145);

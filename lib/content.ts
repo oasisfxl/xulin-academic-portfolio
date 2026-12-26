@@ -21,6 +21,7 @@ export type ContentMeta = {
   visibility: ContentVisibility;
   tags: string[];
   cover?: string;
+  coverFit?: "contain" | "cover";
   relatedProjects?: string[];
   type?: "Paper" | "Reproduction" | "Project" | "Note" | "Experiment";
   featured?: boolean;
@@ -199,6 +200,7 @@ function parseDocument(kind: ContentKind, file: string): ContentDocument {
       visibility: asVisibility(parsed.data.visibility),
       tags: asStringArray(parsed.data.tags),
       cover: asString(parsed.data.cover),
+      coverFit: parsed.data.coverFit === "contain" ? "contain" : "cover",
       relatedProjects: asStringArray(parsed.data.relatedProjects),
       type: asType(parsed.data.type, kind),
       featured: asBoolean(parsed.data.featured),

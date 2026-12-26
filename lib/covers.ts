@@ -19,14 +19,14 @@ export function defaultCoverTone(slug: string): keyof typeof coverGradients {
 }
 
 export function projectCoverStyle(project: Project): CSSProperties {
-  if (project.cover) {
+  if (project.cover && project.coverFit !== "contain") {
     const overlay =
       project.slug === "robust-humanoid-action-delay"
         ? "linear-gradient(180deg, rgba(4,6,10,0.45), rgba(4,6,10,0.04) 34%, rgba(4,6,10,0.93))"
         : "linear-gradient(180deg, rgba(0,0,0,0.4), transparent 40%,rgba(0,0,0,0.85))";
 
     return {
-      backgroundImage: `${overlay}, url(${project.cover})`,
+      backgroundImage: `${overlay}, url(${JSON.stringify(project.cover)})`,
       backgroundPosition: "center",
       backgroundSize: "cover",
     };

@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  useDeferredValue,
+  type ReactNode,
+} from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
@@ -19,11 +26,25 @@ import {
   Search,
   Trash2,
   Clipboard,
+  ClipboardPaste,
   SquarePen,
   Link2,
   ArrowLeft,
   Check,
   MonitorPlay,
+  Maximize2,
+  Minimize2,
+  ListTree,
+  History,
+  Camera,
+  CloudOff,
+  HardDrive,
+  FileCode2,
+  NotebookPen,
+  ScrollText,
+  FlaskConical,
+  Layers,
+  BookMarked,
 } from "lucide-react";
 import type { MDXEditorMethods } from "@mdxeditor/editor";
 import type { Project } from "@/data/projects";
@@ -38,12 +59,21 @@ import {
   fromDocument,
   download,
   importDraft,
+  pastedDraft,
   today,
   excerpt,
   type Draft,
   type StudioDocument,
 } from "./draft";
+import { Inspector, type Panel } from "./Inspector";
+import { snapshot, moveHistory, clearHistory, type Version } from "./history";
+import { inspectDraft, startDocument, type EditorMode } from "./writing";
+import { AgentDelivery } from "./AgentDelivery";
+import { Review } from "./Review";
+import { VideoEmbed } from "./VideoEmbed";
+import { safeUrl } from "@/lib/publication.mjs";
 import "./studio.css";
+import "./workspace.css";
 
 const RichEditor = dynamic(() => import("./RichEditor"), {
   ssr: false,
@@ -63,18 +93,6 @@ const list = (s: string) =>
     .split(/[,，]/)
     .map((v) => v.trim())
     .filter(Boolean);
-const promptText = `请根据我提供的论文或实验记录生成一个 UTF-8 .mdx 文件，使用小写英文和连字符命名。不要提交、推送或发布。仅依据给定材料，写明问题、方法、实验条件、结果和局限，保留原始数值与出处，缺失信息标明待核实。不要编造链接，禁止写入密钥。代码使用带语言的围栏，章节用二级标题。文件开头提供 YAML：
----
-title: 标题
-type: Paper
-summary: 一句话概括
-year: "2026"
-status: Published
-tags: []
-visibility: hidden
-featured: false
----
-请按内容修改年份、状态和类型（Paper / Reproduction / Project / Experiment / Note）。笔记用 date: "YYYY-MM-DD" 代替 year 和 status。如果在网站仓库内工作，请先读 content/AGENTS.md，运行 npm run content:check。`;
 
 export function ContentStudio({
   initialDocuments,
@@ -91,7 +109,25 @@ export function ContentStudio({
   const [docs, setDocs] = useState(() => initialDocuments.map(fromDocument));
   const [copies, setCopies] = useState<Record<string, Draft>>({});
   const [current, setCurrent] = useState<Draft | null>(null);
-  const [mode, setMode] = useState<"rich" | "source" | "preview">("rich");
+  const [mode, setMode] = useState<EditorMode>("rich");
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [focus, setFocus] = useState(false);
+  const [structured, setStructured] = useState(true);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
+  const [snapshotNotice, setSnapshotNotice] = useState(0);
+  useEffect(() => {
+    if (!snapshotNotice) return;
+    const timeout = setTimeout(() => setSnapshotNotice(0), 2200);
+    return () => clearTimeout(timeout);
+  }, [snapshotNotice]);
+  const [editorKey, setEditorKey] = useState(0);
+  const [stored, setStored] = useState<Draft | null>(null);
+  const [agent, setAgent] = useState(false);
+  const [review, setReview] = useState(false);
+  const embed = useRef<HTMLDialogElement>(null);
+  const scroll = useRef<HTMLDivElement>(null);
+  const deferredText = useDeferredValue(current?.body ?? "");
+  const stats = useMemo(() => inspectDraft(deferredText), [deferredText]);
   const [view, setView] = useState<ReactNode>();
   const [message, notify] = useState("");
   const [busy, setBusy] = useState(false);
@@ -100,9 +136,12 @@ export function ContentStudio({
   const [filter, setFilter] = useState("all");
   const [library, setLibrary] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const persisted = useRef<Record<string, Draft> | null>(null);
   const lastChange = useRef<(() => void) | null>(null);
   const settings = useRef<HTMLDialogElement>(null);
   const add = useRef<HTMLDialogElement>(null);
+  const paste = useRef<HTMLDialogElement>(null);
+  const [pasteError, setPasteError] = useState(false);
   const rich = useRef<MDXEditorMethods>(null);
   const source = useRef<HTMLTextAreaElement>(null);
   const media = useRef<HTMLInputElement>(null);
@@ -121,7 +160,20 @@ export function ContentStudio({
         const saved: Record<string, Draft> = JSON.parse(
           localStorage.getItem(key) || "{}",
         );
-        const last = localStorage.getItem(key + ".active") || "";
+        const requested = new URLSearchParams(window.location.search).get(
+          "doc",
+        );
+        const last = requested || localStorage.getItem(key + ".active") || "";
+        if (requested && !saved[last] && !docs.some((d) => d.id === last)) {
+          notify(
+            zh
+              ? "未找到这篇文档，请确认部署是否完成。"
+              : "Document not found. Check deployment status.",
+          );
+        }
+        if (!saved || typeof saved !== "object" || Array.isArray(saved))
+          throw Error("Invalid drafts");
+        persisted.current = saved;
         setCopies(saved);
         setCurrent(
           saved[last] || docs.find((d) => d.id === last) || createDraft(),
@@ -139,9 +191,25 @@ export function ContentStudio({
   useEffect(() => {
     if (!current) return;
     const persist = () => {
+      const previous = persisted.current;
+      if (!previous) return;
       try {
-        localStorage.setItem(key, JSON.stringify(copies));
+        // Update only this tab's edits. Another tab may have saved a different note.
+        if (copies !== previous) {
+          const latest: Record<string, Draft> = JSON.parse(
+            localStorage.getItem(key) || "{}",
+          );
+          for (const id of Object.keys(previous))
+            if (!copies[id]) delete latest[id];
+          for (const [id, copy] of Object.entries(copies)) {
+            if (copy !== previous[id]) latest[id] = copy;
+          }
+          localStorage.setItem(key, JSON.stringify(latest));
+          persisted.current = copies;
+        }
         localStorage.setItem(key + ".active", current.id);
+        setStored(current);
+        setStorageError(false);
       } catch {
         setStorageError(true);
       }
@@ -176,27 +244,119 @@ export function ContentStudio({
       active = false;
     };
   }, [current, mode, zh]);
+  useEffect(() => {
+    if (!focus || mode !== "rich") return;
+    const surface = scroll.current;
+    let last: Element | null = null;
+    const highlight = () => {
+      const range = document.getSelection();
+      const area = surface?.querySelector(".rich-body");
+      const anchor = range?.anchorNode;
+      let block = anchor instanceof Element ? anchor : anchor?.parentElement;
+      while (block && block.parentElement !== area) block = block.parentElement;
+      if (!range?.isCollapsed || !area?.contains(document.activeElement))
+        block = null;
+      if (block === last) return;
+      last?.removeAttribute("data-writing");
+      block?.setAttribute("data-writing", "");
+      last = block ?? null;
+    };
+    document.addEventListener("selectionchange", highlight);
+    surface?.addEventListener("focusin", highlight);
+    highlight();
+    return () => {
+      document.removeEventListener("selectionchange", highlight);
+      surface?.removeEventListener("focusin", highlight);
+      last?.removeAttribute("data-writing");
+    };
+  }, [focus, mode, editorKey]);
+
+  const localDraft = current && copies[current.id];
+  useEffect(() => {
+    if (!localDraft) return;
+    const timer = setTimeout(() => {
+      snapshot(key, localDraft, "auto")
+        .then(() => setHistoryRefresh((n) => n + 1))
+        .catch(() =>
+          notify(
+            zh
+              ? "无法保存历史快照，请导出备份"
+              : "History unavailable. Export a backup.",
+          ),
+        );
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [localDraft, key, zh]);
+
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (e.isComposing || document.querySelector("dialog[open]")) return;
+      if (e.key === "Escape") {
+        if (focus) setFocus(false);
+        else if (panel) setPanel(null);
+        else if (library) setLibrary(false);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (
+          current &&
+          (current.body || current.meta.title) &&
+          !busy &&
+          !e.repeat
+        ) {
+          lastChange.current?.();
+          snapshot(key, current, "manual")
+            .then(() => {
+              setHistoryRefresh((n) => n + 1);
+              setSnapshotNotice(Date.now());
+            })
+            .catch(() =>
+              notify(
+                zh
+                  ? "快照保存失败，请导出备份"
+                  : "Unable to save snapshot. Export a backup.",
+              ),
+            );
+        }
+      }
+    }
+    window.addEventListener("keydown", shortcut, true);
+    return () => window.removeEventListener("keydown", shortcut, true);
+  }, [busy, current, key, library, panel, focus, zh]);
+
   if (!current) return <div role="status" className="editor-load" />;
   const draft = current;
   const m = draft.meta;
   const local = !!copies[draft.id];
   const all = [...Object.values(copies), ...docs.filter((d) => !copies[d.id])];
+  const needle = query.trim().toLowerCase();
   const shown = all.filter(
     (d) =>
       (filter === "all" ||
         (filter === "local" ? copies[d.id] : d.kind === filter)) &&
-      [d.meta.title, d.meta.summary, d.meta.slug, ...d.meta.tags]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase().trim()),
+      (!needle ||
+        [
+          d.meta.title,
+          d.meta.summary,
+          d.meta.slug,
+          ...d.meta.tags,
+          d.body,
+        ].some((v) => v.toLowerCase().includes(needle))),
   );
-  function open(d: Draft) {
+  function open(d: Draft, keepHistory = true) {
     if (busy) return;
     if (!d.fixed) {
       setFilter("all");
       setQuery("");
     }
+    if (keepHistory && local && d.id !== draft.id)
+      void snapshot(key, draft, "auto").catch(() =>
+        notify(l("历史快照未保存", "Snapshot unavailable")),
+      );
+    setSnapshotNotice(0);
     setCurrent(d);
+    setEditorKey((n) => n + 1);
+    if (matchMedia("(max-width:1100px)").matches) setPanel(null);
     setView(null);
     setMode("rich");
     notify("");
@@ -216,13 +376,54 @@ export function ContentStudio({
   function meta(change: Partial<ContentMeta>) {
     edit({ meta: { ...m, ...change } });
   }
-  function discard() {
+  async function take(reason: Version["reason"] = "manual") {
+    try {
+      await snapshot(key, draft, reason);
+      setHistoryRefresh((n) => n + 1);
+      return true;
+    } catch {
+      notify(
+        l("快照保存失败，请导出备份", "Snapshot failed. Export a backup."),
+      );
+      return false;
+    }
+  }
+  async function restore(item: Version) {
     if (
       !confirm(
         l(
-          "丢弃此设备上这篇文档的修改？",
-          "Discard local changes to this document?",
+          "将快照的标题和正文恢复为本机草稿？发布设置保持不变。",
+          "Restore this title and text as a local draft? Publication settings stay unchanged.",
         ),
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      if (!(await take("restore"))) return;
+      edit({ body: item.body, meta: { ...m, title: item.title } });
+      setMode("rich");
+      setEditorKey((n) => n + 1);
+      setView(null);
+      setPanel(null);
+      notify(l("已恢复至本机草稿，未发布", "Restored locally. Not published."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  function discard() {
+    const saved = docs.find((d) => d.id === draft.id);
+    if (
+      !confirm(
+        !saved && !draft.fixed
+          ? l(
+              "丢弃这篇未提交的草稿及其本机快照？此操作无法撤销。",
+              "Discard this unpublished draft and its local snapshots? This cannot be undone.",
+            )
+          : l(
+              "丢弃此设备上这篇文档的修改？",
+              "Discard local changes to this document?",
+            ),
       )
     )
       return;
@@ -231,18 +432,25 @@ export function ContentStudio({
       delete next[draft.id];
       return next;
     });
-    open(docs.find((d) => d.id === draft.id) || createDraft());
+    open(saved || createDraft(), false);
+    if (!saved && !draft.fixed) {
+      void clearHistory(key, draft.id).catch(() =>
+        notify(l("未能清除本机快照", "Local snapshots could not be cleared")),
+      );
+    }
+  }
+  function openImport(d: Draft) {
+    if (
+      projectOptions.some((p) => p.slug === d.meta.slug) ||
+      all.some((other) => other.meta.slug === d.meta.slug)
+    )
+      d.meta.slug = d.id.split("/")[1];
+    open(d);
+    setCopies((prev) => ({ ...prev, [d.id]: d }));
   }
   async function read(file: File) {
     try {
-      const d = importDraft(await file.text(), file.name);
-      if (
-        projectOptions.some((p) => p.slug === d.meta.slug) ||
-        all.some((other) => other.meta.slug === d.meta.slug)
-      )
-        d.meta.slug = d.id.split("/")[1];
-      open(d);
-      setCopies((prev) => ({ ...prev, [d.id]: d }));
+      openImport(importDraft(await file.text(), file.name));
     } catch {
       add.current?.close();
       notify(
@@ -250,21 +458,15 @@ export function ContentStudio({
       );
     }
   }
-  async function save() {
+  function checkForReview() {
     if (busy) return;
-    const updated = {
-      ...m,
-      title: m.title.trim(),
-      summary: m.summary.trim() || excerpt(draft.body) || m.title.trim(),
-      updated: draft.kind === "notes" ? today() : undefined,
-    };
     if (m.visibility === "locked" && !m.summary.trim()) {
       notify(
         l("请在设置中填写可公开的摘要", "Enter a public summary in settings."),
       );
       return;
     }
-    if (!updated.title || !draft.body.trim()) {
+    if (!m.title.trim() || !draft.body.trim()) {
       notify(l("请填写标题和正文", "Enter a title and body."));
       return;
     }
@@ -284,28 +486,21 @@ export function ContentStudio({
       );
       return;
     }
-    if (
-      (m.visibility !== "hidden" ||
-        docs.some(
-          (d) => d.id === draft.id && d.meta.visibility !== "hidden",
-        )) &&
-      !confirm(
-        l(
-          (remote ? "提交到 GitHub，部署后" : "保存到本地仓库，预览中") +
-            (m.visibility === "public"
-              ? "全文公开"
-              : m.visibility === "locked"
-                ? "仅显示摘要"
-                : "隐藏此文档") +
-            "，确认？",
-          (remote ? "Commit to GitHub" : "Save locally") +
-            " with visibility " +
-            m.visibility +
-            "?",
-        ),
-      )
-    )
+    if (![m.cover, ...Object.values(m.links || {})].every(safeUrl)) {
+      notify(l("封面或链接格式不正确", "Check the cover and link URLs."));
       return;
+    }
+    setReview(true);
+  }
+  async function save() {
+    if (busy) return;
+    const updated = {
+      ...m,
+      title: m.title.trim(),
+      summary: m.summary.trim() || excerpt(draft.body) || m.title.trim(),
+      updated: draft.kind === "notes" ? today() : undefined,
+    };
+    setReview(false);
     setBusy(true);
     try {
       const res = await fetch("/api/studio/content", {
@@ -341,6 +536,14 @@ export function ContentStudio({
         fixed: true,
         id: draft.kind + "/" + m.slug,
       };
+      const previous = docs.find((d) => d.id === next.id);
+      try {
+        if (previous) await snapshot(key, previous, "saved");
+        await moveHistory(key, draft.id, next.id);
+        setHistoryRefresh((n) => n + 1);
+      } catch {
+        setPanel("history");
+      }
       setDocs((prev) => [next, ...prev.filter((d) => d.id !== next.id)]);
       setCurrent(next);
       setCopies((prev) => {
@@ -441,16 +644,22 @@ export function ContentStudio({
     locked: l("仅摘要", "Locked"),
   };
   return (
-    <div className="writer" data-library={library} data-collapsed={collapsed}>
+    <div
+      className="writer"
+      data-focus={focus}
+      data-library={library}
+      data-collapsed={collapsed}
+      data-panel={panel || undefined}
+    >
       <header className="writer-header">
         <button
           title={l("文档库", "Library")}
           aria-controls="studio-library"
-          onClick={() =>
-            matchMedia("(max-width:900px)").matches
-              ? setLibrary(!library)
-              : setCollapsed(!collapsed)
-          }
+          onClick={() => {
+            if (matchMedia("(max-width:1100px)").matches) setPanel(null);
+            if (matchMedia("(max-width:900px)").matches) setLibrary(!library);
+            else setCollapsed(!collapsed);
+          }}
         >
           <PanelLeft size={19} />
         </button>
@@ -471,6 +680,17 @@ export function ContentStudio({
           {newLabel}
         </button>
         <span className="flex-1" />
+        <button
+          className="tool focus-trigger"
+          title={l("专注写作", "Focus mode")}
+          aria-label={l("专注写作", "Focus mode")}
+          onClick={() => {
+            setFocus(true);
+            setLibrary(false);
+          }}
+        >
+          <Maximize2 size={17} />
+        </button>
         <Appearance admin />
         <button className="studio-language" onClick={toggleLanguage}>
           {zh ? "EN" : "中"}
@@ -488,12 +708,19 @@ export function ContentStudio({
           />
         )}
         <aside className="library" id="studio-library">
+          <div className="library-title">
+            <strong>{l("文档库", "Library")}</strong>
+            <span>{shown.length}</span>
+          </div>
           <label className="find">
             <Search size={16} />
             <input
               type="search"
               value={query}
-              placeholder={l("搜索文档", "Search library")}
+              placeholder={l(
+                "搜索标题、标签、正文",
+                "Search titles, tags, text",
+              )}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
@@ -522,6 +749,22 @@ export function ContentStudio({
                 aria-current={d.id === draft.id}
                 onClick={() => open(d)}
               >
+                <span
+                  className="library-symbol"
+                  data-kind={d.meta.type || "Note"}
+                >
+                  {d.kind === "notes" ? (
+                    <NotebookPen />
+                  ) : d.meta.type === "Paper" ? (
+                    <ScrollText />
+                  ) : d.meta.type === "Experiment" ? (
+                    <FlaskConical />
+                  ) : d.meta.type === "Reproduction" ? (
+                    <FileCode2 />
+                  ) : (
+                    <Layers />
+                  )}
+                </span>
                 <strong>{d.meta.title || l("无标题", "Untitled")}</strong>
                 <small>
                   {copies[d.id]
@@ -580,6 +823,26 @@ export function ContentStudio({
               ))}
             </div>
             <span className="flex-1" />
+            <div className="desk-panels">
+              <button
+                className="tool"
+                title={l("文档大纲", "Document outline")}
+                aria-label={l("文档大纲", "Document outline")}
+                aria-pressed={panel === "outline"}
+                onClick={() => setPanel(panel === "outline" ? null : "outline")}
+              >
+                <ListTree size={18} />
+              </button>
+              <button
+                className="tool"
+                title={l("版本历史", "Version history")}
+                aria-label={l("版本历史", "Version history")}
+                aria-pressed={panel === "history"}
+                onClick={() => setPanel(panel === "history" ? null : "history")}
+              >
+                <History size={18} />
+              </button>
+            </div>
             <button
               title={settingLabel}
               aria-label={settingLabel}
@@ -590,20 +853,80 @@ export function ContentStudio({
               <Settings2 size={17} />
               <span>{visibilityLabels[m.visibility]}</span>
             </button>
-            <button disabled={busy} className="primary" onClick={save}>
+            <button
+              disabled={busy}
+              className="primary"
+              onClick={checkForReview}
+            >
               {busy ? "…" : saveLabel}
             </button>
           </div>
+          {focus && (
+            <div className="focus-bar">
+              <span>{m.title || l("无标题", "Untitled")}</span>
+              <button
+                title={l("退出专注", "Exit focus")}
+                className="tool"
+                onClick={() => setFocus(false)}
+              >
+                <Minimize2 size={17} />
+              </button>
+            </div>
+          )}
           {message && (
             <div role="status" className="notice">
               {message}
-              <button onClick={() => notify("")}>
+              <button
+                title={l("关闭提示", "Dismiss")}
+                onClick={() => notify("")}
+              >
                 <X size={15} />
               </button>
             </div>
           )}
-          <div className="writing-scroll" inert={busy} key={draft.id + mode}>
-            <div className="writing-sheet">
+          <div
+            ref={scroll}
+            className="writing-scroll"
+            inert={busy}
+            key={draft.id + mode + editorKey}
+          >
+            <div
+              className="writing-sheet"
+              data-sections={stats.sections.length || undefined}
+            >
+              {!focus && (
+                <div className="writing-byline">
+                  <span>
+                    {
+                      labels[
+                        items.indexOf(
+                          m.type ||
+                            (draft.kind === "notes" ? "Note" : "Project"),
+                        )
+                      ]
+                    }
+                  </span>
+                  {m.date || m.year}
+                  <span className="byline-rule" />
+                  {stats.minutes > 0 && (
+                    <span>
+                      {l(
+                        "阅读约 " + stats.minutes + " 分钟",
+                        stats.minutes + " min read",
+                      )}
+                    </span>
+                  )}
+                  {!draft.fixed && !draft.body && !m.title && (
+                    <button
+                      className="inline-action"
+                      onClick={() => add.current?.showModal()}
+                    >
+                      <BookMarked size={15} />
+                      {l("模板", "Templates")}
+                    </button>
+                  )}
+                </div>
+              )}
               {mode === "preview" ? (
                 <>
                   <h1>{m.title}</h1>
@@ -664,16 +987,9 @@ export function ContentStudio({
                   <span>{l("图片或视频", "Media")}</span>
                 </button>
                 <button
+                  disabled={busy}
                   title={l("嵌入视频", "Embed video")}
-                  onClick={() => {
-                    const url = prompt(
-                      l("视频嵌入地址 (HTTPS)", "Video embed URL (HTTPS)"),
-                    );
-                    if (url && /^https:\/\/[^"<>\s]+$/.test(url))
-                      insert(
-                        '<ExternalVideo src="' + url + '" title="Video" />',
-                      );
-                  }}
+                  onClick={() => embed.current?.showModal()}
                 >
                   <MonitorPlay size={17} />
                 </button>
@@ -694,22 +1010,100 @@ export function ContentStudio({
                 <Trash2 size={16} />
               </button>
             )}
+            <button
+              aria-label={l("保存本机快照", "Save local snapshot")}
+              title={l("保存本机快照", "Save local snapshot")}
+              disabled={busy || (!draft.body && !m.title)}
+              onClick={async () => {
+                if (await take()) setSnapshotNotice(Date.now());
+              }}
+            >
+              <Camera size={16} />
+            </button>
             <span className="flex-1" />
+            {stats.code > 0 && (
+              <small className="code-count">
+                {stats.code} {l("个代码块", "code blocks")}
+              </small>
+            )}
             <small>
-              {draft.body.replace(/\s/g, "").length} {l("字", "chars")}
+              {stats.chars} {l("字", "chars")}
             </small>
-            <small>
+            <small className="local-status">
+              {storageError ? (
+                <CloudOff size={14} />
+              ) : local ? (
+                <HardDrive size={14} />
+              ) : null}
               {storageError
                 ? l("浏览器无法存稿，请导出", "Storage unavailable. Export.")
                 : local
-                  ? l("本机草稿", "Local draft")
+                  ? stored === draft
+                    ? l("已存本机", "Saved locally")
+                    : l("保存中", "Saving")
                   : draft.fixed
                     ? l("已保存", "Saved")
                     : l("新文档", "New")}
             </small>
           </footer>
         </section>
+        {panel && !focus && (
+          <Inspector
+            key={draft.id + panel}
+            panel={panel}
+            switchTo={setPanel}
+            scroll={scroll}
+            sections={stats.sections}
+            mode={mode}
+            ready={!!view}
+            busy={busy}
+            draft={draft}
+            base={docs.find((d) => d.id === draft.id)}
+            owner={key}
+            take={take}
+            restore={restore}
+            refresh={historyRefresh}
+          />
+        )}
       </div>
+      {snapshotNotice > 0 && (
+        <div role="status" className="snapshot-notice">
+          <Check size={15} />
+          {l("本机快照已保存", "Local snapshot saved")}
+        </div>
+      )}
+      <VideoEmbed key={draft.id} dialog={embed} insert={insert} />
+      {agent && (
+        <AgentDelivery
+          close={() => setAgent(false)}
+          copied={(chat) => {
+            setAgent(false);
+            if (chat) {
+              notify(l("已复制学习笔记指令", "Study prompt copied"));
+              return;
+            }
+            notify(
+              l(
+                "已复制交稿指令，尚未提交",
+                "Instructions copied. Nothing submitted.",
+              ),
+            );
+          }}
+        />
+      )}
+      {review && (
+        <Review
+          draft={draft}
+          previous={docs.find((d) => d.id === draft.id)}
+          remote={remote}
+          onCancel={() => setReview(false)}
+          onSave={save}
+          onSettings={() => {
+            setReview(false);
+            settings.current?.showModal();
+          }}
+        />
+      )}
       <input
         hidden
         type="file"
@@ -733,6 +1127,68 @@ export function ContentStudio({
         }}
       />
       <dialog
+        ref={paste}
+        className="sheet paste-markdown"
+        aria-labelledby="paste-title"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) paste.current?.close();
+        }}
+      >
+        <div>
+          <header>
+            <strong id="paste-title">
+              {l("粘贴 Markdown", "Paste Markdown")}
+            </strong>
+            <button
+              title={l("关闭", "Close")}
+              onClick={() => paste.current?.close()}
+            >
+              <X size={18} />
+            </button>
+          </header>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              try {
+                const doc = pastedDraft(
+                  String(new FormData(form).get("markdown") || ""),
+                );
+                openImport(doc);
+                form.reset();
+                paste.current?.close();
+                notify(
+                  l("已导入为本机隐藏草稿", "Imported as a hidden local draft"),
+                );
+              } catch {
+                setPasteError(true);
+              }
+            }}
+          >
+            <textarea
+              name="markdown"
+              aria-label={l("Markdown 原文", "Markdown source")}
+              spellCheck={false}
+              placeholder={l("粘贴笔记原文…", "Paste your note…")}
+              required
+              onChange={() => setPasteError(false)}
+            />
+            {pasteError && (
+              <p role="alert">
+                {l(
+                  "请检查文件头和正文，原文已保留。",
+                  "Check the header and body. Your text is preserved.",
+                )}
+              </p>
+            )}
+            <button className="primary" type="submit" disabled={busy}>
+              <ClipboardPaste size={16} />
+              {l("新建隐藏草稿", "Create hidden draft")}
+            </button>
+          </form>
+        </div>
+      </dialog>
+      <dialog
         ref={add}
         className="sheet"
         onClick={(e) => {
@@ -746,13 +1202,38 @@ export function ContentStudio({
               <X size={18} />
             </button>
           </header>
+          <div className="segments">
+            <button
+              aria-pressed={structured}
+              onClick={() => setStructured(true)}
+            >
+              {l("研究模板", "Templates")}
+            </button>
+            <button
+              aria-pressed={!structured}
+              onClick={() => setStructured(false)}
+            >
+              {l("空白文档", "Blank")}
+            </button>
+          </div>
           <div className="create-options">
             {items.map((type, i) => {
               const Icon = [FilePlus2, BookOpen, FolderPlus, FileText, Link2][
                 i
               ];
               return (
-                <button key={type} onClick={() => open(createDraft(type))}>
+                <button
+                  key={type}
+                  onClick={() => {
+                    const doc = startDocument(type, zh, structured);
+                    open(doc);
+                    if (structured) {
+                      setCopies((prev) => ({ ...prev, [doc.id]: doc }));
+                      if (matchMedia("(min-width:1101px)").matches)
+                        setPanel("outline");
+                    }
+                  }}
+                >
                   <Icon size={19} />
                   {labels[i]}
                 </button>
@@ -761,6 +1242,29 @@ export function ContentStudio({
             <button onClick={() => imported.current?.click()}>
               <FileUp size={19} />
               {l("导入", "Import")} MDX / MD
+            </button>
+          </div>
+          <div className="delivery-actions">
+            <button
+              className="import-link"
+              onClick={() => {
+                add.current?.close();
+                setAgent(true);
+              }}
+            >
+              <Clipboard size={16} />
+              {l("Agent 交稿", "Agent delivery")}
+            </button>
+            <button
+              className="import-link"
+              onClick={() => {
+                add.current?.close();
+                paste.current?.showModal();
+                paste.current?.querySelector("textarea")?.focus();
+              }}
+            >
+              <ClipboardPaste size={16} />
+              {l("粘贴 Markdown", "Paste Markdown")}
             </button>
           </div>
           {projectOptions
@@ -780,21 +1284,6 @@ export function ContentStudio({
                 {p.title}
               </button>
             ))}
-          <button
-            className="import-link"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(promptText);
-                notify(l("已复制 Agent 写作要求", "Agent brief copied"));
-                add.current?.close();
-              } catch {
-                prompt("Agent", promptText);
-              }
-            }}
-          >
-            <Clipboard size={16} />
-            {l("复制给 Agent 的写作要求", "Copy writing brief for Agent")}
-          </button>
         </div>
       </dialog>
       <dialog
@@ -804,7 +1293,7 @@ export function ContentStudio({
           if (e.target === e.currentTarget) settings.current?.close();
         }}
       >
-        <div key={draft.id}>
+        <div key={draft.id + editorKey}>
           <header>
             <strong>{settingLabel}</strong>
             <button
@@ -838,8 +1327,7 @@ export function ContentStudio({
             <textarea
               rows={3}
               placeholder={
-                excerpt(draft.body) ||
-                l("默认取正文摘录", "Defaults to excerpt")
+                stats.summary || l("默认取正文摘录", "Defaults to excerpt")
               }
               value={m.summary}
               onChange={(e) => meta({ summary: e.target.value })}
@@ -922,6 +1410,18 @@ export function ContentStudio({
               onChange={(e) => meta({ cover: e.target.value })}
             />
           </label>
+          {m.cover && (
+            <label className="toggle-line">
+              {l("完整显示封面图", "Fit entire cover")}
+              <input
+                type="checkbox"
+                checked={m.coverFit === "contain"}
+                onChange={(e) =>
+                  meta({ coverFit: e.target.checked ? "contain" : "cover" })
+                }
+              />
+            </label>
+          )}
           <div className="cover-choices">
             {Object.entries(coverGradients).map(([name, bg]) => (
               <button

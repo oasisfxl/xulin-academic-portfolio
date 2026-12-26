@@ -21,6 +21,15 @@ export function ProjectCover({
           {project.type} / {project.year}
         </span>
       </div>
+      {project.cover && project.coverFit === "contain" && (
+        <div
+          className="cover-figure"
+          style={{
+            backgroundImage: "url(" + JSON.stringify(project.cover) + ")",
+          }}
+          aria-hidden="true"
+        />
+      )}
       {!project.cover && (
         <span className="cover-monogram editorial" aria-hidden="true">
           {project.title.startsWith("SIEVE")

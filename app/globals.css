@@ -764,6 +764,20 @@ body:has(dialog[open]) {
   background-color: #303934;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13);
 }
+.cover-figure {
+  flex: 1;
+  min-height: 0;
+  background: #fff center / contain no-repeat;
+  border: 4px solid #fff;
+  border-radius: 4px;
+  margin: 6% 0;
+}
+.project-cover--compact .cover-figure {
+  border-width: 1px;
+}
+.project-cover--compact:has(.cover-figure) .cover-title {
+  -webkit-line-clamp: 2;
+}
 .project-cover--image {
   background-color: #232b2b;
 }

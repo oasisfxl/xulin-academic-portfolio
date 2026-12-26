@@ -16,6 +16,7 @@ export type Project = {
   visibility: ProjectVisibility;
   featured: boolean;
   cover?: string;
+  coverFit?: "contain" | "cover";
   coverTone?: ProjectCoverTone;
   description: string;
   tags: string[];

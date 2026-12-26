@@ -89,6 +89,7 @@ export async function POST(request: Request) {
   const cover = text(input.cover);
   const relatedProjects = stringList(input.relatedProjects);
   if (cover) data.cover = cover;
+  if (cover && input.coverFit === "contain") data.coverFit = "contain";
   if (relatedProjects.length > 0) data.relatedProjects = relatedProjects;
 
   const links = {

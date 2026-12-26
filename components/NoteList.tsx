@@ -53,7 +53,14 @@ export function NoteList({
               aria-hidden="true"
               style={
                 meta.cover
-                  ? { backgroundImage: `url(${meta.cover})` }
+                  ? {
+                      backgroundImage: `url(${JSON.stringify(meta.cover)})`,
+                      ...(meta.coverFit === "contain" && {
+                        backgroundSize: "contain",
+                        backgroundRepeat: "no-repeat",
+                        backgroundColor: "#fff",
+                      }),
+                    }
                   : {
                       backgroundImage:
                         coverGradients[
@@ -62,7 +69,7 @@ export function NoteList({
                     }
               }
             >
-              <span className="editorial">N.</span>
+              {!meta.cover && <span className="editorial">N.</span>}
             </div>
             <div className="row-content">
               <span className="row-status">

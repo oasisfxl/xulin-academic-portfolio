@@ -64,6 +64,11 @@ export function HomeHero({ paper }: { paper?: Project }) {
                 className="paper-figure"
                 style={{
                   backgroundImage: "url(" + JSON.stringify(paper.cover) + ")",
+                  ...(paper.coverFit === "contain" && {
+                    backgroundSize: "contain",
+                    backgroundPosition: "center",
+                    backgroundRepeat: "no-repeat",
+                  }),
                 }}
               />
             ) : (
