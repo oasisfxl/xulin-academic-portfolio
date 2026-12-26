@@ -1,22 +1,37 @@
 import { AlbumShowcase } from "@/components/AlbumShowcase";
-import { HomeFeaturedHeader } from "@/components/HomeFeaturedHeader";
+import { getPublicContent } from "@/lib/content";
 import { HomeHero } from "@/components/HomeHero";
 import { ProjectList } from "@/components/ProjectList";
 import { getFeaturedProjects, getVisibleProjects } from "@/lib/projects";
 
 export default function Home() {
-  const featuredProjects = getFeaturedProjects();
+  const featuredProjects = getFeaturedProjects().sort(
+    (a, b) => Number(!!a.cover) - Number(!!b.cover),
+  );
   const visibleProjects = getVisibleProjects();
 
   return (
     <>
-      <HomeHero />
-      <div className="page-shell py-12 sm:py-16">
+      <HomeHero
+        paper={visibleProjects.find(
+          (p) => p.type === "Paper" && p.visibility === "public",
+        )}
+      />
+      <div className="gallery-section">
         <AlbumShowcase projects={featuredProjects} />
       </div>
-      <section className="page-shell mt-8 sm:mt-14">
-        <HomeFeaturedHeader />
-        <ProjectList projects={visibleProjects} />
+      <section className="page-shell research-section">
+        <ProjectList
+          home
+          projects={visibleProjects}
+          recent={getPublicContent("notes")
+            .slice(0, 3)
+            .map(({ meta }) => ({
+              slug: meta.slug,
+              title: meta.title,
+              date: meta.updated || meta.date,
+            }))}
+        />
       </section>
     </>
   );

@@ -17,8 +17,12 @@ export default async function StudioPage() {
   if (!session) redirect("/studio/login");
   const allProjects = getAllProjects();
 
-  function withProjectDefaults(document: ReturnType<typeof getAllContent>[number]) {
-    const project = allProjects.find((candidate) => candidate.slug === document.meta.slug);
+  function withProjectDefaults(
+    document: ReturnType<typeof getAllContent>[number],
+  ) {
+    const project = allProjects.find(
+      (candidate) => candidate.slug === document.meta.slug,
+    );
     return {
       ...document,
       meta: {
@@ -26,7 +30,9 @@ export default async function StudioPage() {
         featured: document.meta.featured ?? project?.featured,
         cover: document.meta.cover || project?.cover,
         coverTone: document.meta.coverTone || project?.coverTone,
-        type: document.meta.type || project?.type,
+        type:
+          document.meta.type ||
+          (project?.type === "Note" ? "Project" : project?.type),
         links: document.meta.links || project?.links,
       },
     };
@@ -43,23 +49,9 @@ export default async function StudioPage() {
     })),
   ];
 
-  const projectOptions = allProjects
-    .filter((project) => project.visibility !== "hidden")
-    .map((project) => ({
-      slug: project.slug,
-      title: project.title,
-      subtitle: project.subtitle,
-      summary: project.description,
-      status: project.status,
-      visibility: project.visibility,
-      year: project.year,
-      tags: project.tags,
-      featured: project.featured,
-      cover: project.cover,
-      coverTone: project.coverTone,
-      type: project.type,
-    }));
-
+  const projectOptions = allProjects.filter(
+    (project) => project.type !== "Note" && project.visibility !== "hidden",
+  );
   return (
     <ContentStudio
       adminLogin={session.login}

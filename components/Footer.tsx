@@ -1,33 +1,32 @@
 "use client";
 
-import { useLanguage } from "@/components/LanguageProvider";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 export function Footer() {
-  const { t } = useLanguage();
-
   return (
-    <footer className="mt-24 border-t border-white/[0.08]">
-      <div className="page-shell flex flex-col gap-5 py-10 text-sm text-white/52 sm:flex-row sm:items-center sm:justify-between">
-        <p>{t("footer.copyright")}</p>
-        <div className="flex gap-5">
-          <a
-            className="transition hover:text-white"
-            href="mailto:xulinfu2002@gmail.com"
-          >
-            {t("footer.email")}
+    <footer className="site-footer">
+      <div className="page-shell">
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} Xulin Fu</span>
+          <a href="mailto:xulinfu2002@gmail.com">
+            xulinfu2002@gmail.com
+            <ArrowUpRight size={13} />
           </a>
-          <a
-            className="transition hover:text-white"
-            href="https://github.com/oasisfxl"
-            rel="noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </a>
-          <Link className="transition hover:text-white" href="/projects">
-            {t("footer.projects")}
-          </Link>
+          <div>
+            <a
+              href="https://github.com/oasisfxl"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+              <ArrowUpRight size={13} />
+            </a>
+            <Link href="/studio">
+              Studio
+              <ArrowUpRight size={13} />
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

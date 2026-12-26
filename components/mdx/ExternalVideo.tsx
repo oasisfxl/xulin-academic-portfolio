@@ -10,6 +10,7 @@ export function ExternalVideo({ caption, src, title }: ExternalVideoProps) {
       <div className="aspect-video w-full overflow-hidden border border-white/10 bg-black">
         <iframe
           allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          sandbox="allow-scripts allow-presentation"
           allowFullScreen
           className="h-full w-full"
           loading="lazy"

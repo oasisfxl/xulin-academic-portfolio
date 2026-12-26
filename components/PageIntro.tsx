@@ -1,5 +1,6 @@
 "use client";
 
+import { Perch } from "./companions/Perch";
 import { useLanguage } from "@/components/LanguageProvider";
 import { SplitText } from "@/components/react-bits/SplitText";
 import { motion } from "framer-motion";
@@ -18,11 +19,11 @@ export function PageIntro({
   const { t } = useLanguage();
 
   return (
-    <div className="grid gap-8 border-b border-white/[0.1] pb-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.75fr)] lg:items-end">
+    <div className="page-intro grid gap-8 border-b border-white/[0.1] pb-12 lg:grid-cols-[minmax(0,1.25fr)_minmax(280px,0.75fr)] lg:items-end">
       <div>
         <motion.p
           animate={{ opacity: 1, y: 0 }}
-          className="text-xs uppercase text-antique/78"
+          className="section-label"
           initial={{ opacity: 0, y: 12 }}
           transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
         >
@@ -30,7 +31,7 @@ export function PageIntro({
         </motion.p>
         <div className="mt-5 overflow-hidden pb-2">
           <SplitText
-            className="text-5xl font-medium leading-[1.05] text-white sm:text-7xl"
+            className="editorial page-title"
             delay={t(titleKey).match(/[\u3400-\u9fff]/) ? 48 : 72}
             duration={0.76}
             splitType={t(titleKey).match(/[\u3400-\u9fff]/) ? "chars" : "words"}
@@ -47,6 +48,7 @@ export function PageIntro({
       >
         {t(descriptionKey)}
       </motion.p>
+      <Perch seat="library" />
     </div>
   );
 }

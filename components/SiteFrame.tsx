@@ -1,8 +1,9 @@
 "use client";
 
+import { CompanionProvider } from "./companions/Companions";
+import { FreeCompanions } from "./companions/Perch";
 import { Footer } from "@/components/Footer";
 import { GitHubFloatingButton } from "@/components/GitHubFloatingButton";
-import { LoadingIntro } from "@/components/LoadingIntro";
 import { Navbar } from "@/components/Navbar";
 import { PageTransition } from "@/components/PageTransition";
 import { usePathname } from "next/navigation";
@@ -14,25 +15,25 @@ export function SiteFrame({ children }: { children: ReactNode }) {
 
   if (isStudio) {
     return (
-      <div className="studio-route min-h-screen">
-        <PageTransition>{children}</PageTransition>
-      </div>
+      <CompanionProvider>
+        <div className="studio-route min-h-screen">
+          <PageTransition>{children}</PageTransition>
+          <FreeCompanions />
+        </div>
+      </CompanionProvider>
     );
   }
 
   return (
-    <>
-      <div aria-hidden="true" className="public-background">
-        <span className="public-background__grid" />
-        <span className="public-background__shade" />
-      </div>
-      <div className="relative z-10">
-        <LoadingIntro />
+    <CompanionProvider>
+      <div aria-hidden="true" className="public-background" />
+      <div className="relative z-10" data-site-content>
         <Navbar />
         <PageTransition>{children}</PageTransition>
         <Footer />
         <GitHubFloatingButton />
+        <FreeCompanions />
       </div>
-    </>
+    </CompanionProvider>
   );
 }

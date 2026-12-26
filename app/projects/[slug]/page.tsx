@@ -1,15 +1,12 @@
 import { MdxContent } from "@/components/mdx/MdxContent";
-import { LineSidebar } from "@/components/react-bits/LineSidebar";
+import { DocumentOutline } from "@/components/DocumentOutline";
 import { SplitText } from "@/components/react-bits/SplitText";
 import { extractDocumentHeadings, getContentBySlug } from "@/lib/content";
 import { projectHref } from "@/lib/project-routing";
-import {
-  getPublicProjectBySlug,
-  getPublicProjects,
-} from "@/lib/projects";
+import { getPublicProjectBySlug, getPublicProjects } from "@/lib/projects";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 type ProjectPageProps = {
   params: Promise<{
@@ -18,9 +15,11 @@ type ProjectPageProps = {
 };
 
 export function generateStaticParams() {
-  return getPublicProjects().map((project) => ({
-    slug: project.slug,
-  }));
+  return getPublicProjects()
+    .filter((project) => projectHref(project).startsWith("/projects/"))
+    .map((project) => ({
+      slug: project.slug,
+    }));
 }
 
 export async function generateMetadata({
@@ -51,15 +50,18 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
   }
 
   const doc = getContentBySlug("projects", slug);
+  if (
+    !doc &&
+    project.type === "Note" &&
+    project.links?.note?.startsWith("/notes/")
+  )
+    redirect(project.links.note);
   const shouldRenderDoc = doc?.meta.visibility === "public";
   const title = doc?.meta.title || project.title;
   const headings = shouldRenderDoc ? extractDocumentHeadings(doc.source) : [];
   const splitType = /[\u3400-\u9fff]/.test(title) ? "chars" : "words";
-  const titleSize = title.length > 56
-    ? "text-4xl leading-[1.08] sm:text-6xl sm:leading-[1.06] lg:text-7xl"
-    : "text-5xl leading-tight sm:text-7xl";
   const links = Object.entries(project.links ?? {}).filter(
-    (entry): entry is [string, string] => Boolean(entry[1])
+    (entry): entry is [string, string] => Boolean(entry[1]),
   );
 
   return (
@@ -68,7 +70,9 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
         className="group inline-flex items-center gap-2 text-sm text-white/46 transition hover:text-white"
         href="/projects"
       >
-        <span className="transition-transform duration-300 group-hover:-translate-x-1">←</span>
+        <span className="transition-transform duration-300 group-hover:-translate-x-1">
+          ←
+        </span>
         Back to projects
       </Link>
 
@@ -78,7 +82,7 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
             {project.year} / {project.type}
           </p>
           <SplitText
-            className={`mt-5 text-balance font-medium text-white ${titleSize}`}
+            className="mt-5 document-title"
             delay={splitType === "chars" ? 36 : 28}
             splitType={splitType}
             tag="h1"
@@ -121,28 +125,16 @@ export default async function ProjectDetailPage({ params }: ProjectPageProps) {
 
       <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 pt-12 md:grid-cols-[minmax(190px,0.24fr)_minmax(0,0.76fr)] md:gap-10 md:pt-16 lg:gap-12">
         <aside className="min-w-0 md:sticky md:top-24 md:self-start">
-          <p className="mb-3 text-xs uppercase text-white/34">
-            {headings.length ? "Contents" : "Document"}
-          </p>
-          <LineSidebar headings={headings} />
+          <DocumentOutline headings={headings} />
         </aside>
-        {shouldRenderDoc ? (
-          <MdxContent source={doc.source} />
-        ) : (
-          <div className="space-y-6 text-base leading-8 text-white/62">
-            <p>
-              This public detail page is ready for a full MDX writeup. Add one
-              at <code>content/projects/{project.slug}.mdx</code>.
-            </p>
-          </div>
-        )}
+        {shouldRenderDoc && <MdxContent source={doc.source} />}
       </section>
 
       {links.length > 0 ? (
         <section className="mt-12 flex flex-wrap gap-4 border-t border-white/[0.08] pt-8 text-sm text-mist/82">
           {links.map(([label, href]) => (
             <a
-            className="rounded-[6px] border border-white/10 bg-white/[0.025] px-4 py-2.5 transition hover:border-mist/45 hover:bg-white/[0.06] hover:text-white"
+              className="rounded-[6px] border border-white/10 bg-white/[0.025] px-4 py-2.5 transition hover:border-mist/45 hover:bg-white/[0.06] hover:text-white"
               href={href}
               key={label}
               rel={href.startsWith("http") ? "noreferrer" : undefined}

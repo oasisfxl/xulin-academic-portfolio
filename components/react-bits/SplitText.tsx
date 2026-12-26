@@ -40,8 +40,8 @@ export function SplitText({
   duration = 0.78,
   ease = "power4.out",
   splitType = "words",
-  from = { opacity: 0, yPercent: 86, rotateX: -14 },
-  to = { opacity: 1, yPercent: 0, rotateX: 0 },
+  from = { opacity: 0, y: 22 },
+  to = { opacity: 1, y: 0 },
   tag = "p",
   textAlign = "left",
 }: SplitTextProps) {
@@ -76,9 +76,9 @@ export function SplitText({
         ...to,
         duration,
         ease,
-        stagger: delay / 1000,
+        stagger: Math.min(delay / 1000, 0.3 / Math.max(1, targets.length - 1)),
         force3D: true,
-        clearProps: "willChange",
+        clearProps: "transform,opacity,willChange",
       });
 
       return () => {
@@ -104,7 +104,6 @@ export function SplitText({
   const elementProps = {
     className: `split-parent ${className}`,
     style: {
-      perspective: "800px",
       textAlign,
       whiteSpace: "normal",
       wordWrap: "break-word",

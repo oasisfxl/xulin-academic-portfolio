@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import matter from "gray-matter";
@@ -35,6 +36,8 @@ export type ContentMeta = {
 export type ContentDocument = {
   meta: ContentMeta;
   source: string;
+  revision?: string;
+  nested?: boolean;
 };
 
 function plainHeadingLabel(value: string) {
@@ -55,7 +58,7 @@ export function extractDocumentHeadings(source: string): DocumentHeading[] {
     const fenceMatch = line.match(/^\s*(```|~~~)/);
     if (fenceMatch) {
       const marker = fenceMatch[1] as "```" | "~~~";
-      fence = fence === marker ? null : fence ?? marker;
+      fence = fence === marker ? null : (fence ?? marker);
       return;
     }
     if (fence) return;
@@ -87,7 +90,7 @@ function asStringArray(value: unknown) {
 }
 
 function asVisibility(value: unknown): ContentVisibility {
-  return value === "locked" || value === "hidden" ? value : "public";
+  return value === "locked" || value === "public" ? value : "hidden";
 }
 
 function asBoolean(value: unknown) {
@@ -97,16 +100,23 @@ function asBoolean(value: unknown) {
 }
 
 function asCoverTone(value: unknown): ProjectCoverTone | undefined {
-  return value === "antique" || value === "iris" || value === "sage" || value === "pearl"
+  return value === "antique" ||
+    value === "iris" ||
+    value === "sage" ||
+    value === "pearl"
     ? value
-    : value === "mist" ? value : undefined;
+    : value === "mist"
+      ? value
+      : undefined;
 }
 
 function asType(value: unknown, kind: ContentKind): ContentMeta["type"] {
   const valid = ["Paper", "Reproduction", "Project", "Note", "Experiment"];
   return valid.includes(String(value))
     ? (String(value) as ContentMeta["type"])
-    : kind === "notes" ? "Note" : "Project";
+    : kind === "notes"
+      ? "Note"
+      : undefined;
 }
 
 function asLinks(value: unknown): ContentMeta["links"] {
@@ -118,7 +128,9 @@ function asLinks(value: unknown): ContentMeta["links"] {
     demo: asString(input.demo),
     note: asString(input.note),
   };
-  return Object.values(links).some(Boolean) ? links : undefined;
+  return Object.values(links).some(Boolean)
+    ? Object.fromEntries(Object.entries(links).filter(([, v]) => v))
+    : undefined;
 }
 
 function toSlug(filePath: string) {
@@ -159,6 +171,14 @@ function collectMdxFiles(kind: ContentKind) {
     .sort();
 }
 
+// GitHub Contents uses the blob id as a compare-and-swap revision.
+export function blobRevision(raw: string) {
+  return createHash("sha1")
+    .update("blob " + Buffer.byteLength(raw) + "\0")
+    .update(raw)
+    .digest("hex");
+}
+
 function parseDocument(kind: ContentKind, file: string): ContentDocument {
   const absolutePath = path.join(contentRoot, kind, file);
   const raw = fs.readFileSync(absolutePath, "utf8");
@@ -185,6 +205,8 @@ function parseDocument(kind: ContentKind, file: string): ContentDocument {
       coverTone: asCoverTone(parsed.data.coverTone),
       links: asLinks(parsed.data.links),
     },
+    revision: blobRevision(raw),
+    nested: file.endsWith("/index.mdx"),
     source: parsed.content.trim(),
   };
 }

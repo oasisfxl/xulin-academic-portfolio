@@ -3,15 +3,35 @@ import { CodeBlock } from "@/components/mdx/CodeBlock";
 import { ExternalVideo } from "@/components/mdx/ExternalVideo";
 import { Figure } from "@/components/mdx/Figure";
 import { Video } from "@/components/mdx/Video";
-import { MDXRemote } from "next-mdx-remote/rsc";
+import { checkMarkup } from "@/lib/publication.mjs";
+import { compileMDX } from "next-mdx-remote/rsc";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeSlug from "rehype-slug";
 import remarkGfm from "remark-gfm";
 
 type MdxContentProps = {
   source: string;
+  preview?: boolean;
 };
 
+// Server actions cannot depend on next/image's client manifest.
+function PreviewFigure({
+  src,
+  alt,
+  caption,
+}: {
+  src: string;
+  alt?: string;
+  caption?: string;
+}) {
+  return (
+    <figure>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt || ""} />
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}
 const components = {
   Callout,
   ExternalVideo,
@@ -20,19 +40,18 @@ const components = {
   Video,
 };
 
-export function MdxContent({ source }: MdxContentProps) {
-  return (
-    <div className="doc-prose">
-      <MDXRemote
-        components={components}
-        options={{
-          mdxOptions: {
-            rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings],
-            remarkPlugins: [remarkGfm],
-          },
-        }}
-        source={source}
-      />
-    </div>
-  );
+export async function MdxContent({ source, preview }: MdxContentProps) {
+  const { content } = await compileMDX({
+    source,
+    components: preview
+      ? { Callout, ExternalVideo, Figure: PreviewFigure, Video }
+      : components,
+    options: {
+      mdxOptions: {
+        remarkPlugins: [remarkGfm, checkMarkup],
+        rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings],
+      },
+    },
+  });
+  return <div className="doc-prose">{content}</div>;
 }

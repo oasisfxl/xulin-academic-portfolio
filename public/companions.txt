@@ -1,0 +1,17 @@
+Xulin Fu / Desk companions
+
+Gemini, Claude, GPT: character designs by ZipZipPipe.
+DeepSeek: original character by 上善无形, adapted by ZipZipPipe.
+Turnaround references: SelinLee, AI 萌化百科, Q 版三视图.
+Source, author links and individual terms:
+https://selinlee.github.io/ai-moe-atlas/zh/chibi/
+
+Adaptation for this portfolio: new AI-assisted standing, sitting, individual
+activities, pickup and sleep poses based on the four supplied reference sheets, packed as WebP.
+The character art is fan work. No affiliation with the respective AI providers.
+The original artists' terms continue to apply. Use with attribution, for
+non-commercial purposes only, and share adaptations under the same terms.
+DeepSeek artwork and its adaptations: CC BY-NC-SA 4.0
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+This notice applies to the artwork in companions.webp and companions-standing.webp, not the website code.

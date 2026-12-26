@@ -14,7 +14,7 @@ export function AboutHeading() {
   return (
     <div className="mt-5 overflow-hidden pb-2">
       <SplitText
-        className="text-5xl font-medium leading-[1.05] text-white sm:text-7xl"
+        className="editorial page-title"
         delay={72}
         duration={0.78}
         splitType="words"
@@ -37,7 +37,7 @@ export function AboutContent() {
     >
       <p className="text-xl leading-10 text-white/78">{t("about.bodyA")}</p>
       <p>{t("about.bodyB")}</p>
-      <div className="grid gap-px overflow-hidden rounded-[8px] border border-white/[0.09] bg-white/[0.09] text-sm sm:grid-cols-2">
+      <div className="about-facts grid gap-px border-y border-white/[0.09] text-sm sm:grid-cols-2">
         <a className="bg-[#101012] p-5 text-white/58 transition hover:bg-[#161619] hover:text-white" href="https://github.com/oasisfxl" rel="noreferrer" target="_blank">
           <span className="block text-xs uppercase text-white/28">GitHub</span>
           <span className="mt-2 block">github.com/oasisfxl ↗</span>

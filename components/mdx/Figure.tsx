@@ -18,7 +18,8 @@ export function Figure({
   return (
     <figure className="my-10">
       <Image
-        alt={alt}
+        alt={alt || ""}
+        unoptimized={/^https:/.test(src)}
         className="w-full border border-white/10 object-cover"
         height={height}
         src={src}

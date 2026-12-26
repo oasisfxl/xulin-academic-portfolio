@@ -14,28 +14,13 @@ Choose **Continue with GitHub**. The server validates the GitHub identity and on
 
 Production saves use the GitHub Contents API to commit the generated MDX file to `main`. The connected Vercel project then rebuilds the public website. Content updates are not immediate; allow the deployment to finish.
 
-## Create Content
+## 写作与审阅
 
-### Note
-
-1. Select `New` beside Notes.
-2. Add a title. A URL slug is generated automatically.
-3. Set summary, date, tags, visibility, and document body.
-4. Enable `Show in rotating archive` when the note should appear in the homepage showcase.
-5. Choose a default cover palette or upload a custom cover.
-6. Save the document.
-
-Every visible note appears in the homepage research index and `/notes`. The archive switch only controls the rotating showcase.
-
-### Project
-
-1. Select `New` beside Projects.
-2. Choose Paper, Reproduction, Project, Experiment, or Note.
-3. Set year, status, visibility, links, tags, and the technical document body.
-4. Choose whether it appears in the rotating archive.
-5. Save the document.
-
-No TypeScript edit is required. New project documents become project records automatically.
+1. 打开 Studio，直接写标题和正文，或从「新建」选择笔记、论文、项目、复现或实验。默认写作模式无需 Markdown。选中文本用工具栏排版，底部可插入媒体。
+2. 左侧搜索文档。改动保存在当前浏览器的本机草稿中，不跨设备，不建议在公共电脑保存。可下载 MDX 备份。新稿默认隐藏。要换设备续写，在线上点保存并等待部署完成，再在另一台设备登录打开。已公开文章改成隐藏再保存将会下架。
+3. 点「发布设置」调整公开范围、摘要、标签、封面和首页展架。摘要为空会从正文截取，选择「仅摘要」前请确保摘要本身可公开。预览检查后再发布。遇到版本冲突先导出本机稿，刷新后手动合并。
+4. 「新建」里可复制给 Agent 的要求，再导入 .mdx 或 .md。导入一律生成隐藏草稿。仅源码模式支持部分复杂 MDX，切换模式后请核对。命令行交稿见 [Agent 规范](../content/AGENTS.md)。
+5. 外观选择保存在浏览器中。管理员可在 Studio 外观面板单独确认更改全站默认值。开发环境仅写 data/theme.json，生产环境会提交到 GitHub。
 
 ## Visibility
 
@@ -47,7 +32,7 @@ No TypeScript edit is required. New project documents become project records aut
 
 - Cover uploads set the project or note cover.
 - Document image/video uploads insert an MDX component into the body.
-- Production media uploads directly from the browser to Vercel Blob.
+- Files remain publicly accessible by URL even for hidden or locked posts. Production media uploads directly from the browser to Vercel Blob.
 - External video embeds remain available for YouTube, Bilibili, or other hosted demos.
 
 ## Local Development

@@ -2,6 +2,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { SiteFrame } from "@/components/SiteFrame";
 import type { Metadata } from "next";
 import "./globals.css";
+import { themeScript } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: {
@@ -18,7 +19,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html data-scroll-behavior="smooth" lang="en">
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <LanguageProvider>
           <SiteFrame>{children}</SiteFrame>

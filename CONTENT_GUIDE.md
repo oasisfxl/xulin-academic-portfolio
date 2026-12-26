@@ -1,5 +1,7 @@
 # Content Guide
 
+For visual writing and Agent handoffs see [Studio](docs/CONTENT_STUDIO.md) and [Agent guide](content/AGENTS.md). Run `npm run content:check` before review.
+
 This site is designed to be edited from either the Mac or a server.
 
 ## Folder Layout
@@ -31,7 +33,7 @@ subtitle: "Short subtitle"
 summary: "One short public summary."
 year: "2026"
 status: "In Progress"
-visibility: "public"
+visibility: "hidden"
 tags:
   - Robot Learning
   - Humanoid Manipulation
@@ -59,7 +61,7 @@ subtitle: "Short subtitle"
 summary: "One short summary."
 date: "2026-07-10"
 updated: "2026-07-10"
-visibility: "public"
+visibility: "hidden"
 tags:
   - Imitation Learning
 ---

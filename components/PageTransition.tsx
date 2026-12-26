@@ -1,29 +1,18 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
 import { usePathname } from "next/navigation";
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
-type PageTransitionProps = {
-  children: ReactNode;
-};
-
-export function PageTransition({ children }: PageTransitionProps) {
+export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const shouldReduceMotion = useReducedMotion();
-
+  // Animate content once, not the compositing layer around the entire page.
   return (
-    <motion.main
-      animate={{ opacity: 1 }}
-      className="relative z-10"
-      initial={shouldReduceMotion ? false : { opacity: 0.965 }}
+    <main
+      id="main-content"
+      className="relative z-10 route-content"
       key={pathname}
-      transition={{
-        duration: shouldReduceMotion ? 0 : 0.2,
-        ease: [0.22, 1, 0.36, 1],
-      }}
     >
       {children}
-    </motion.main>
+    </main>
   );
 }

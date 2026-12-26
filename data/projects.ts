@@ -55,6 +55,7 @@ export const projects: Project[] = [
   },
   {
     slug: "sieve",
+    coverTone: "iris",
     title: "SIEVE",
     subtitle: "Structured evaluation for embodied robot learning systems",
     type: "Paper",
@@ -73,6 +74,7 @@ export const projects: Project[] = [
   },
   {
     slug: "robotwin-act-reproduction",
+    coverTone: "sage",
     title: "RoboTwin ACT Reproduction",
     subtitle: "Reproducing action chunking baselines in dual-arm simulation",
     type: "Reproduction",
@@ -89,6 +91,7 @@ export const projects: Project[] = [
   },
   {
     slug: "unitree-g1-dex3-deployment",
+    coverTone: "antique",
     title: "Unitree G1 Dex3 Deployment",
     subtitle: "Toward deployable dexterous manipulation on humanoid hardware",
     type: "Experiment",

@@ -1,5 +1,7 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
+
 import {
   createContext,
   ReactNode,
@@ -64,7 +66,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "nav.about": "About",
     "hero.field": "Embodied Intelligence / Robot Learning",
     "hero.tagline":
-      "I build and analyze robot learning systems for deployable humanoid manipulation.",
+      "I study how humanoid robots learn to manipulate objects and how those skills transfer to real hardware.",
     "hero.embodied": "Embodied Intelligence",
     "hero.robotLearning": "Robot Learning",
     "hero.humanoid": "Humanoid Manipulation",
@@ -79,7 +81,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "showcase.return": "Return to ring",
     "showcase.locked":
       "This project is currently being refined. A full detail page will be published when the writeup is ready.",
-    "homeProjects.title": "Selected work",
+    "homeProjects.title": "Research index",
     "projects.eyebrow": "Projects",
     "projects.title": "Research index",
     "projects.description":
@@ -97,7 +99,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "about.bodyA":
       "I am interested in embodied intelligence, robot learning, humanoid manipulation, and imitation learning. My work centers on how robot policies are trained, evaluated, reproduced, and eventually deployed outside carefully controlled benchmarks.",
     "about.bodyB":
-      "This site is a static research portfolio for projects, papers, reproductions, and working notes, with room for early project signals and mature technical writeups to coexist.",
+      "I keep notes on imitation learning, diffusion policies and vision-language-action models, from reproducing experiments to testing them on hardware.",
     "about.focus": "Focus: Robot Learning",
     "about.systems": "Systems: Humanoid Manipulation",
     "code.copy": "Copy",
@@ -115,7 +117,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "nav.notes": "笔记",
     "nav.about": "关于",
     "hero.field": "具身智能 / 机器人学习",
-    "hero.tagline": "我构建并分析面向真实部署的人形机器人操作学习系统。",
+    "hero.tagline": "我研究人形机器人如何学习操作物体，以及如何把学到的策略部署到真实硬件上。",
     "hero.embodied": "具身智能",
     "hero.robotLearning": "机器人学习",
     "hero.humanoid": "人形机器人操作",
@@ -146,7 +148,7 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     "about.bodyA":
       "我关注具身智能、机器人学习、人形机器人操作与模仿学习。我的工作聚焦于机器人策略如何训练、评估、复现，并最终走出受控 benchmark 环境完成部署。",
     "about.bodyB":
-      "这个网站用于整理项目、论文、复现与工作笔记，让早期研究信号和成熟技术文档可以并行存在。",
+      "我也会在这里记录模仿学习、扩散策略和视觉语言动作模型的实验，从论文复现到真机测试。",
     "about.focus": "方向：机器人学习",
     "about.systems": "系统：人形机器人操作",
     "code.copy": "复制",
@@ -209,7 +211,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   return (
     <LanguageContext.Provider value={value}>
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </LanguageContext.Provider>
   );
 }

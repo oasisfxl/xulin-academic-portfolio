@@ -2,7 +2,7 @@ const owner = "oasisfxl";
 const repository = "xulin-academic-portfolio";
 const branch = "main";
 
-type ExistingContent = { sha?: string };
+export class Conflict extends Error {}
 
 function headers() {
   const token = process.env.GITHUB_CONTENT_TOKEN;
@@ -25,20 +25,10 @@ function endpoint(filePath: string) {
 export async function writeRepositoryFile(
   filePath: string,
   source: string,
-  message: string
+  message: string,
+  sha: string | null,
 ) {
   const requestHeaders = headers();
-  const existingResponse = await fetch(`${endpoint(filePath)}?ref=${branch}`, {
-    headers: requestHeaders,
-    cache: "no-store",
-  });
-  let sha: string | undefined;
-  if (existingResponse.ok) {
-    sha = ((await existingResponse.json()) as ExistingContent).sha;
-  } else if (existingResponse.status !== 404) {
-    throw new Error(`Unable to read repository content (${existingResponse.status}).`);
-  }
-
   const response = await fetch(endpoint(filePath), {
     method: "PUT",
     headers: requestHeaders,
@@ -52,8 +42,8 @@ export async function writeRepositoryFile(
   });
 
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`GitHub publish failed (${response.status}): ${detail.slice(0, 220)}`);
+    if ([409, 422].includes(response.status)) throw new Conflict();
+    throw new Error("GitHub publish failed: " + response.status);
   }
-  return response.json();
+  return (await response.json()).content.sha as string;
 }

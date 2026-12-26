@@ -1,5 +1,9 @@
 import { isAdminRequest } from "@/lib/admin-auth";
-import { writeRepositoryFile } from "@/lib/github-content";
+import { blobRevision, getContentBySlug } from "@/lib/content";
+import { checkMarkup, safeUrl } from "@/lib/publication.mjs";
+import { compile } from "@mdx-js/mdx";
+import remarkGfm from "remark-gfm";
+import { Conflict, writeRepositoryFile } from "@/lib/github-content";
 import fs from "node:fs/promises";
 import path from "node:path";
 import matter from "gray-matter";
@@ -16,9 +20,7 @@ function text(value: unknown) {
 }
 
 function stringList(value: unknown) {
-  return Array.isArray(value)
-    ? value.map(text).filter(Boolean)
-    : [];
+  return Array.isArray(value) ? value.map(text).filter(Boolean) : [];
 }
 
 export async function POST(request: Request) {
@@ -30,29 +32,42 @@ export async function POST(request: Request) {
   const title = text(input.title);
   const summary = text(input.summary);
   const body = typeof input.body === "string" ? input.body.trim() : "";
-  const visibility = validVisibilities.has(text(input.visibility))
-    ? text(input.visibility)
-    : "public";
-
+  const visibility = text(input.visibility);
+  const revision = input.revision;
+  if (
+    !validVisibilities.has(visibility) ||
+    (revision !== null &&
+      (typeof revision !== "string" || !/^[0-9a-f]{40}$/.test(revision)))
+  )
+    return NextResponse.json(
+      { error: "Invalid visibility or revision." },
+      { status: 400 },
+    );
   if (!validKinds.has(kind)) {
-    return NextResponse.json({ error: "Unsupported content type." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Unsupported content type." },
+      { status: 400 },
+    );
   }
 
   if (!slugPattern.test(slug)) {
     return NextResponse.json(
       { error: "Slug must use lowercase letters, numbers, and hyphens." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   if (!title || !summary || !body) {
     return NextResponse.json(
       { error: "Title, summary, and document body are required." },
-      { status: 400 }
+      { status: 400 },
     );
   }
 
-  const data: Record<string, string | string[] | boolean | Record<string, string>> = {
+  const data: Record<
+    string,
+    string | string[] | boolean | Record<string, string>
+  > = {
     title,
     subtitle: text(input.subtitle),
     summary,
@@ -80,25 +95,72 @@ export async function POST(request: Request) {
     paper: text(input.paperLink),
     code: text(input.codeLink),
     demo: text(input.demoLink),
+    note: text(input.noteLink),
   };
-  const cleanLinks = Object.fromEntries(Object.entries(links).filter(([, value]) => value));
+  const cleanLinks = Object.fromEntries(
+    Object.entries(links).filter(([, value]) => value),
+  );
   if (Object.keys(cleanLinks).length > 0) data.links = cleanLinks;
 
-  const relativePath = `content/${kind}/${slug}.mdx`;
-  const targetDirectory = path.join(process.cwd(), "content", kind);
-  const targetFile = path.join(process.cwd(), relativePath);
-  const source = matter.stringify(`${body}\n`, data);
-
-  if (process.env.NODE_ENV === "production") {
-    await writeRepositoryFile(relativePath, source, `Publish ${kind.slice(0, -1)}: ${title}`);
-  } else {
-    await fs.mkdir(targetDirectory, { recursive: true });
-    await fs.writeFile(targetFile, source, "utf8");
+  if (![cover, ...Object.values(links)].every(safeUrl))
+    return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
+  try {
+    await compile(body, { remarkPlugins: [remarkGfm, checkMarkup] });
+  } catch (e) {
+    return NextResponse.json(
+      { error: e instanceof Error ? e.message : "Invalid document" },
+      { status: 400 },
+    );
   }
-
+  const base = "content/" + kind + "/" + slug;
+  const nested = input.nested === true && !!revision;
+  if (
+    !revision &&
+    (getContentBySlug(kind === "notes" ? "projects" : "notes", slug) ||
+      getContentBySlug(kind === "notes" ? "notes" : "projects", slug))
+  )
+    return NextResponse.json({ error: "Version conflict" }, { status: 409 });
+  const relativePath = base + (nested ? "/index.mdx" : ".mdx");
+  const source = matter.stringify(body + "\n", data);
+  const published = process.env.NODE_ENV === "production";
+  let nextRevision;
+  try {
+    if (published) {
+      nextRevision = await writeRepositoryFile(
+        relativePath,
+        source,
+        "Update " + kind + ": " + title,
+        revision,
+      );
+    } else {
+      const target = path.join(process.cwd(), relativePath);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      const read = async (file: string) =>
+        fs.readFile(file, "utf8").catch((e) => {
+          if (e.code === "ENOENT") return null;
+          throw e;
+        });
+      const current = await read(target);
+      if (
+        (current === null ? null : blobRevision(current)) !== revision ||
+        (await read(base + (nested ? ".mdx" : "/index.mdx"))) !== null
+      )
+        throw new Conflict();
+      await fs.writeFile(target, source, { flag: revision ? "w" : "wx" });
+      nextRevision = blobRevision(source);
+    }
+  } catch (e) {
+    if (e instanceof Conflict || (e as NodeJS.ErrnoException).code === "EEXIST")
+      return NextResponse.json({ error: "Version conflict" }, { status: 409 });
+    return NextResponse.json(
+      { error: "Could not write document." },
+      { status: 502 },
+    );
+  }
   return NextResponse.json({
     path: relativePath,
-    published: process.env.NODE_ENV === "production",
+    published,
     slug,
+    revision: nextRevision,
   });
 }

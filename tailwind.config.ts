@@ -11,12 +11,12 @@ const config: Config = {
     extend: {
       colors: {
         graphite: {
-          950: "#070707",
-          900: "#0d0d0f",
-          850: "#141417",
-          800: "#1a1a1e",
+          950: "#101210",
+          900: "#141615",
+          850: "#1b1e1c",
+          800: "#242823",
         },
-        mist: "#aab7cf",
+        mist: "#b7c5b0",
         silver: "#d7d9dd",
         antique: "#c8b78a",
         violetAsh: "#a899c7",

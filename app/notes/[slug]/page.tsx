@@ -1,5 +1,6 @@
+import { getPublicProjects } from "@/lib/projects";
 import { MdxContent } from "@/components/mdx/MdxContent";
-import { LineSidebar } from "@/components/react-bits/LineSidebar";
+import { DocumentOutline } from "@/components/DocumentOutline";
 import { SplitText } from "@/components/react-bits/SplitText";
 import {
   extractDocumentHeadings,
@@ -47,6 +48,8 @@ export default async function NoteDetailPage({ params }: NotePageProps) {
   if (!doc) {
     notFound();
   }
+  const visible = new Set(getPublicProjects().map((p) => p.slug));
+  const related = doc.meta.relatedProjects?.filter((slug) => visible.has(slug));
   const headings = extractDocumentHeadings(doc.source);
   const splitType = /[\u3400-\u9fff]/.test(doc.meta.title) ? "chars" : "words";
 
@@ -56,7 +59,9 @@ export default async function NoteDetailPage({ params }: NotePageProps) {
         className="group inline-flex items-center gap-2 text-sm text-white/46 transition hover:text-white"
         href="/notes"
       >
-        <span className="transition-transform duration-300 group-hover:-translate-x-1">←</span>
+        <span className="transition-transform duration-300 group-hover:-translate-x-1">
+          ←
+        </span>
         Back to notes
       </Link>
 
@@ -66,7 +71,7 @@ export default async function NoteDetailPage({ params }: NotePageProps) {
             {doc.meta.date || "Note"}
           </p>
           <SplitText
-            className="mt-5 text-balance text-5xl font-medium leading-tight text-white sm:text-7xl"
+            className="mt-5 document-title"
             delay={splitType === "chars" ? 38 : 34}
             splitType={splitType}
             tag="h1"
@@ -103,11 +108,11 @@ export default async function NoteDetailPage({ params }: NotePageProps) {
                 ))}
               </dd>
             </div>
-            {doc.meta.relatedProjects?.length ? (
+            {related?.length ? (
               <div>
                 <dt className="text-white/36">Related</dt>
                 <dd className="mt-3 grid gap-2">
-                  {doc.meta.relatedProjects.map((project) => (
+                  {related.map((project) => (
                     <Link
                       className="text-mist/76 transition hover:text-white"
                       href={`/projects/${project}`}
@@ -125,8 +130,7 @@ export default async function NoteDetailPage({ params }: NotePageProps) {
 
       <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-8 pt-12 md:grid-cols-[minmax(190px,0.24fr)_minmax(0,0.76fr)] md:gap-10 md:pt-16 lg:gap-12">
         <aside className="min-w-0 md:sticky md:top-24 md:self-start">
-          <p className="mb-3 text-xs uppercase text-white/34">Contents</p>
-          <LineSidebar headings={headings} />
+          <DocumentOutline headings={headings} />
         </aside>
         <MdxContent source={doc.source} />
       </section>

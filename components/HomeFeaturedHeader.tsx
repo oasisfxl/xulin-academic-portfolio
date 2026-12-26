@@ -8,13 +8,13 @@ export function HomeFeaturedHeader() {
 
   return (
     <motion.div
-      className="mb-4 border-b border-white/[0.08] pb-5"
+      className="research-index-heading"
       initial={{ opacity: 0, y: 14 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       viewport={{ once: true, margin: "-80px" }}
       whileInView={{ opacity: 1, y: 0 }}
     >
-      <h2 className="text-3xl font-medium text-white">
+      <h2 className="editorial text-4xl sm:text-5xl">
         {t("homeProjects.title")}
       </h2>
     </motion.div>

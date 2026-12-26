@@ -1,5 +1,9 @@
 import { Project, projects as legacyProjects } from "@/data/projects";
-import { getAllContent, type ContentDocument, type ContentKind } from "@/lib/content";
+import {
+  getAllContent,
+  type ContentDocument,
+  type ContentKind,
+} from "@/lib/content";
 
 const validStatuses = new Set<Project["status"]>([
   "Published",
@@ -12,14 +16,21 @@ const validStatuses = new Set<Project["status"]>([
 function contentProject(
   document: ContentDocument,
   kind: ContentKind,
-  existing?: Project
+  existing?: Project,
 ): Project {
   const { meta } = document;
-  const year = meta.year || meta.date?.slice(0, 4) || meta.updated?.slice(0, 4) || new Date().getFullYear().toString();
+  const year =
+    meta.year ||
+    meta.date?.slice(0, 4) ||
+    meta.updated?.slice(0, 4) ||
+    new Date().getFullYear().toString();
   const status = validStatuses.has(meta.status as Project["status"])
     ? (meta.status as Project["status"])
-    : kind === "notes" ? "Published" : "In Progress";
-  const type = meta.type || (kind === "notes" ? "Note" : "Project");
+    : kind === "notes"
+      ? "Published"
+      : "In Progress";
+  const type =
+    meta.type || existing?.type || (kind === "notes" ? "Note" : "Project");
   const links = {
     ...(existing?.links ?? {}),
     ...(meta.links ?? {}),
@@ -36,24 +47,32 @@ function contentProject(
     visibility: meta.visibility,
     featured: meta.featured ?? existing?.featured ?? false,
     cover: meta.cover || existing?.cover,
-    coverTone: meta.coverTone || existing?.coverTone || "mist",
+    coverTone: meta.coverTone || existing?.coverTone,
     description: meta.summary || existing?.description || "",
-    tags: meta.tags.length > 0 ? meta.tags : existing?.tags ?? [],
+    tags: meta.tags.length > 0 ? meta.tags : (existing?.tags ?? []),
     links: Object.values(links).some(Boolean) ? links : undefined,
   };
 }
 
 export function getAllProjects() {
   const records = new Map(
-    legacyProjects.map((project) => [project.slug, { ...project }])
+    legacyProjects.map((project) => [project.slug, { ...project }]),
   );
 
   for (const kind of ["notes", "projects"] as const) {
     for (const document of getAllContent(kind)) {
-      records.set(
-        document.meta.slug,
-        contentProject(document, kind, records.get(document.meta.slug))
-      );
+      const previous = records.get(document.meta.slug);
+      const legacy = legacyProjects.find((p) => p.slug === document.meta.slug);
+      // Existing paired project and note files may have different visibility.
+      const base =
+        kind === "projects" && previous?.type === "Note" ? legacy : previous;
+      const record = contentProject(document, kind, base);
+      if (kind === "projects" && previous?.type === "Note") {
+        if (previous.visibility === "public")
+          record.links = { ...record.links, note: "/notes/" + previous.slug };
+        else if (record.links?.note) delete record.links.note;
+      }
+      records.set(document.meta.slug, record);
     }
   }
 
@@ -61,7 +80,13 @@ export function getAllProjects() {
 }
 
 export function getVisibleProjects() {
-  return getAllProjects().filter((project) => project.visibility !== "hidden");
+  return getAllProjects()
+    .filter((project) => project.visibility !== "hidden")
+    .map((project) =>
+      project.visibility === "locked"
+        ? { ...project, links: undefined }
+        : project,
+    );
 }
 
 export function getFeaturedProjects() {

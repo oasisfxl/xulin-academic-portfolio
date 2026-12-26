@@ -17,7 +17,7 @@ export function LoadingIntro() {
         window.sessionStorage.setItem("xulin-intro-seen", "true");
       }
       setVisible(false);
-    }, skipIntro ? 0 : 980);
+    }, skipIntro ? 0 : 360);
 
     return () => window.clearTimeout(timer);
   }, [shouldReduceMotion]);
@@ -27,11 +27,11 @@ export function LoadingIntro() {
       {visible ? (
         <motion.div
           aria-label="Loading Xulin Fu portfolio"
-          className="fixed inset-0 z-[80] grid place-items-center bg-[#070707]"
+          className="fixed inset-0 z-[80] grid place-items-center bg-[var(--background)]"
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
         >
           <motion.div
             className="relative grid h-28 w-28 place-items-center"
@@ -41,9 +41,9 @@ export function LoadingIntro() {
             transition={{ duration: 0.52, ease: [0.16, 1, 0.3, 1] }}
           >
             <motion.span
-              className="text-7xl font-medium text-white"
-              initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              className="editorial text-7xl text-white"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.08, duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
             >
               F

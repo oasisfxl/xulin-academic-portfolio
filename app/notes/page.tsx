@@ -19,7 +19,11 @@ export default function NotesPage() {
         titleKey="notes.title"
       />
       <div className="mt-12 sm:mt-16">
-        <NoteList notes={notes} />
+        <NoteList
+          notes={notes.map(({ meta }) => ({
+            meta: { ...meta, links: undefined, relatedProjects: undefined },
+          }))}
+        />
       </div>
     </section>
   );
