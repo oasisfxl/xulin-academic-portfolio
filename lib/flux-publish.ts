@@ -85,6 +85,8 @@ export async function catalog(input: Input) {
         revision,
         nested,
         cover: meta.cover || "",
+        coverTone: meta.coverTone,
+        coverFit: meta.coverFit,
       })),
     ),
   };
@@ -293,7 +295,10 @@ export async function publication(input: Input) {
     });
     if (cover) meta.cover = cover;
     else delete meta.cover;
-    if (!meta.coverTone)
+    // A publication can keep its existing artwork, or explicitly replace it.
+    // A new image uses the same crop as the Flux preview.
+    if (article.cover && input.replaceArtwork === true) meta.coverFit = "cover";
+    if (!meta.coverTone || article.colorCover === true)
       meta.coverTone =
         (
           {
@@ -362,6 +367,8 @@ export async function publication(input: Input) {
       summary: meta.summary,
       featured: !!meta.featured,
       cover: meta.cover || "",
+      coverTone: meta.coverTone,
+      coverFit: meta.coverFit,
     };
   } catch (e) {
     if (e instanceof Conflict) throw new FluxError(409, badVersion);
