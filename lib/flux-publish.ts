@@ -31,6 +31,43 @@ function linkKey(input: Input) {
   return "links/" + input.documentId;
 }
 export async function catalog(input: Input) {
+  // Only paired clients may use this catalog. Do not expose private IDs in
+  // public pages, or infer a binding from a matching title.
+  if (input.library === true) {
+    const items = kinds.flatMap((kind) =>
+      getAllContent(kind)
+        .filter(({ meta }) => meta.visibility === "public")
+        .map(({ meta }) => ({
+          kind,
+          slug: meta.slug,
+          type: meta.type,
+          title: meta.title,
+          summary: meta.summary,
+          cover: meta.cover || "",
+          tags: meta.tags,
+          date: meta.updated || meta.date || meta.year || "",
+        })),
+    );
+    const links = await vault.scan("links/");
+    const bindings: Record<string, string> = {};
+    for (let i = 0; i < links.length; i += 6) {
+      await Promise.all(
+        links.slice(i, i + 6).map(async ({ path }) => {
+          const target = (
+            await readJSON<{ slug: string; kind: string }>("links/" + path)
+          )?.value;
+          if (
+            target &&
+            items.some(
+              (item) => item.kind === target.kind && item.slug === target.slug,
+            )
+          )
+            bindings[path] = target.kind + "/" + target.slug;
+        }),
+      );
+    }
+    return { items, bindings };
+  }
   const key = linkKey(input);
   const link = key
     ? (await readJSON<{ slug: string; kind: string }>(key))?.value

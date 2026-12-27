@@ -726,6 +726,16 @@ body:has(dialog[open]) {
   min-width: 0;
   scroll-snap-align: start;
 }
+:where(.gallery-viewport[data-count="3"]) .gallery-item {
+  flex-basis: calc((100% - 40px) / 3);
+}
+:where(.gallery-viewport[data-count="2"]) .gallery-item {
+  flex-basis: calc((100% - 20px) / 2);
+}
+:where(.gallery-viewport[data-count="1"]) .gallery-item {
+  flex-basis: 100%;
+}
+
 .gallery-cover-button {
   display: block;
   position: relative;

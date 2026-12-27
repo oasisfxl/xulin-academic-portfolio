@@ -313,6 +313,7 @@ export function AlbumShowcase({ projects }: { projects: Project[] }) {
         <motion.div
           layoutScroll
           className="gallery-viewport page-shell"
+          data-count={count}
           ref={rail}
           onPointerDown={pointerDown}
           onPointerMove={pointerMove}
