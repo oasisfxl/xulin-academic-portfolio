@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         body,
         request,
         onBeforeGenerateToken: async (pathname) => {
-          if (!pathname.startsWith("studio/")) {
+          if (!/^studio\/[a-z0-9-]+\/[^/\\%?#]+$/.test(pathname) || /\/\.{1,2}$/.test(pathname)) {
             throw new Error("Invalid media path.");
           }
           return {

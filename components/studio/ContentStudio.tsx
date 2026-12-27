@@ -8,6 +8,7 @@ import {
   useDeferredValue,
   type ReactNode,
 } from "react";
+import { FluxDevices } from "./FluxDevices";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { upload } from "@vercel/blob/client";
@@ -691,6 +692,7 @@ export function ContentStudio({
         >
           <Maximize2 size={17} />
         </button>
+        <FluxDevices zh={zh}/>
         <Appearance admin />
         <button className="studio-language" onClick={toggleLanguage}>
           {zh ? "EN" : "中"}

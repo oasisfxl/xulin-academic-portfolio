@@ -19,7 +19,7 @@ export function Figure({
     <figure className="my-10">
       <Image
         alt={alt || ""}
-        unoptimized={/^https:/.test(src)}
+        unoptimized={/^https:/.test(src) || src.startsWith("/api/flux/files/")}
         className="w-full border border-white/10 object-cover"
         height={height}
         src={src}

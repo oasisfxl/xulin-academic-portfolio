@@ -47,3 +47,19 @@ export async function writeRepositoryFile(
   }
   return (await response.json()).content.sha as string;
 }
+
+export async function readRepositoryFile(filePath: string) {
+  const response = await fetch(endpoint(filePath) + "?ref=" + branch, {
+    headers: headers(),
+    cache: "no-store",
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw Error("Could not read repository");
+  const item = await response.json();
+  if (item.type !== "file" || item.encoding !== "base64" || !item.content)
+    throw Error("Unsupported source");
+  return {
+    source: Buffer.from(item.content, "base64").toString("utf8"),
+    revision: item.sha as string,
+  };
+}

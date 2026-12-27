@@ -487,3 +487,23 @@
 .media-cell:focus-within {
   border-color: var(--accent);
 }
+
+.flux-devices {
+  margin: auto;
+  width: min(430px, 94vw);
+  padding: 22px;
+  white-space: normal;
+  font-size: 14px;
+}
+.flux-devices section { display: grid; gap: 18px; }
+.flux-devices section > div, .flux-devices button {
+  display: flex; gap: 8px; align-items: center; justify-content: space-between;
+}
+.flux-devices button, .flux-devices input {
+  border-radius: 8px; padding: 8px 12px; background: var(--tint); color: var(--accent);
+}
+.flux-devices button { transition: background-color .2s; }
+.flux-devices button:hover { background: var(--line); }
+.flux-devices input { min-width: 0; flex: 1; }
+.flux-devices p,.flux-devices small { color: var(--muted); line-height: 1.55; }
+@media (max-width: 480px) { .writer-header > strong { display: none; } }

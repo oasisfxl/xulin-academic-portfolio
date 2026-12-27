@@ -14,6 +14,12 @@ Choose **Continue with GitHub**. The server validates the GitHub identity and on
 
 Production saves use the GitHub Contents API to commit the generated MDX file to `main`. The connected Vercel project then rebuilds the public website. Content updates are not immediate; allow the deployment to finish.
 
+## Flux 配对与私稿
+
+只在 Production 连接 Private Blob（前缀 BLOB），由 Vercel 提供 BLOB_STORE_ID 和短期 OIDC 身份。不要手填 OIDC 令牌；不要把公开上传密钥用于 Flux。建议在存储的 Projects 面板取消 Preview 对这个私有库的访问。访问策略或连接变更后重新部署，并检查旧部署的保护设置。
+
+登录正式站 Studio，工具栏「连接 Flux」分别添加设备。配对码 10 分钟内一次有效，设备授权 90 天，可在这里撤销。不要分享配对码。连接后需在应用中另行确认开启私稿同步。同步的正文和附件不写 Git，未启用端到端加密；授权设备和存储管理员可以读取。只有单独确认公开发布才会提交到网站。撤回不清除 Git 历史、旧部署或缓存。
+
 ## 写作与审阅
 
 1. 打开 Studio，直接写标题和正文，或从「新建」选择笔记、论文、项目、复现或实验。默认写作模式无需 Markdown。选中文本用工具栏排版，底部可插入媒体。
@@ -79,7 +85,8 @@ GITHUB_OAUTH_CLIENT_SECRET
 GITHUB_CONTENT_TOKEN
 GITHUB_ADMIN_LOGIN
 ADMIN_SESSION_SECRET
-BLOB_READ_WRITE_TOKEN
+BLOB_STORE_ID (Flux: Private Blob connection only)
+BLOB_READ_WRITE_TOKEN (legacy public uploads only, if configured)
 ```
 
 Never commit these values or paste them into documents. Rotate the fine-grained GitHub token before it expires.
