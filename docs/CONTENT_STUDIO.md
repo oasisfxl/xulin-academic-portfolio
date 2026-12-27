@@ -7,8 +7,13 @@ Content Studio is the private, Git-backed editor for notes, projects, covers, im
 Open:
 
 ```text
-https://xulin-academic-portfolio.vercel.app/studio
+https://xulinfu.work/studio
 ```
+
+The GitHub OAuth app uses `https://xulinfu.work` as its homepage and
+`https://xulinfu.work/api/auth/github/callback` as the authorization callback.
+Only login entry points on the original Vercel domain redirect to this host.
+Existing device clients may still use the old API without a redirect.
 
 Choose **Continue with GitHub**. The server validates the GitHub identity and only accepts the login configured by `GITHUB_ADMIN_LOGIN`.
 
@@ -79,7 +84,6 @@ ssh -L 3000:127.0.0.1:3000 USER@SERVER
 ## Required Vercel Variables
 
 ```text
-NEXT_PUBLIC_SITE_URL
 GITHUB_OAUTH_CLIENT_ID
 GITHUB_OAUTH_CLIENT_SECRET
 GITHUB_CONTENT_TOKEN

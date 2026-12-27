@@ -1,6 +1,6 @@
 import type { Project, ProjectVisibility } from "@/data/projects";
 
-export const productionSite = "https://xulin-academic-portfolio.vercel.app";
+export const productionSite = "https://xulinfu.work";
 
 export type Assignment = {
   type: Project["type"] | "Auto";

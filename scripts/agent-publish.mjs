@@ -11,7 +11,7 @@ import sharp from "sharp";
 import { checkMarkup, safeUrl } from "../lib/publication.mjs";
 
 const repository = "git@github.com:oasisfxl/xulin-academic-portfolio.git";
-const site = "https://xulin-academic-portfolio.vercel.app";
+const site = "https://xulinfu.work";
 const usage = [
   "npm run agent:publish -- [--cover /absolute/figure.png] [--submit hidden|locked|public] [--allow-public-cover]",
   "Read one UTF-8 JSON object from stdin. No flags: validate only. Never create local Markdown files.",
