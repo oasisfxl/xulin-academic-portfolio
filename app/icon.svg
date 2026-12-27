@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <style>text{fill:#16181e}@media(prefers-color-scheme:dark){text{fill:#f5f6fa}}</style>
+  <text x="2" y="40" font-family="Georgia,serif" font-weight="700" font-style="italic" font-size="47">F</text>
+  <circle cx="39" cy="36" r="4.8" fill="#2372f0"/>
+</svg>

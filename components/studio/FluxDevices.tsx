@@ -42,7 +42,7 @@ export function FluxDevices({ zh }: { zh: boolean }) {
   return (
     <>
       <button
-        className="tool"
+        className="primary"
         aria-label={t("连接 Flux", "Connect Flux")}
         title={t("连接 Flux", "Connect Flux")}
         onClick={() => {
@@ -50,7 +50,7 @@ export function FluxDevices({ zh }: { zh: boolean }) {
           void run("list");
         }}
       >
-        <TabletSmartphone size={17} />
+        <TabletSmartphone size={17} /> {t("连接 Flux", "Connect Flux")}
       </button>
       <dialog
         ref={ref}

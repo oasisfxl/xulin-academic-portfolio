@@ -1,6 +1,6 @@
 # Content Guide
 
-For visual writing and Agent handoffs see [Studio](docs/CONTENT_STUDIO.md) and [Agent guide](content/AGENTS.md). Run `npm run content:check` before review.
+For Flux and Agent handoffs see [Device management](docs/CONTENT_STUDIO.md) and [Agent guide](content/AGENTS.md). Run `npm run content:check` before review.
 
 This site is designed to be edited from either the Mac or a server.
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUpRight } from "lucide-react";
-import Link from "next/link";
 
 export function Footer() {
   return (
@@ -22,10 +21,6 @@ export function Footer() {
               GitHub
               <ArrowUpRight size={13} />
             </a>
-            <Link href="/studio">
-              Studio
-              <ArrowUpRight size={13} />
-            </Link>
           </div>
         </div>
       </div>

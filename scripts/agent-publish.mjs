@@ -310,7 +310,6 @@ async function main() {
     visibility: article.visibility,
     featured: article.featured,
     files: [...article.files.keys()],
-    studio: site + "/studio?doc=" + encodeURIComponent(article.id),
     ...(article.visibility === "public"
       ? { url: site + "/" + article.id }
       : {}),

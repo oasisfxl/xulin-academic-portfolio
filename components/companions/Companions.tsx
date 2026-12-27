@@ -93,6 +93,37 @@ export function CompanionProvider({ children }: { children: ReactNode }) {
     void sheet.decode().catch(() => {});
   }, [area, prefs.visible]);
 
+  useEffect(() => {
+    if (reduced || !prefs.visible || dragging) return;
+    const cheer = () => {
+      const visible = Array.from(
+        document.querySelectorAll<HTMLElement>(".companion[data-name]"),
+      ).filter((node) => {
+        const rect = node.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > innerHeight) return false;
+        const clip = node.closest(".gallery-viewport")?.getBoundingClientRect();
+        return (
+          rect.left >= (clip?.left ?? 0) &&
+          rect.right <= (clip?.right ?? innerWidth)
+        );
+      });
+      visible.forEach((node, i) => {
+        node
+          .querySelector(".companion-body")
+          ?.animate(
+            [
+              { transform: "scale(1.06,.94)" },
+              { transform: "translateY(-19%) rotate(-6deg)", offset: 0.4 },
+              { transform: "none" },
+            ],
+            { duration: 480, delay: i * 66, easing: "ease-out" },
+          );
+      });
+    };
+    document.addEventListener("xf:cheer", cheer);
+    return () => document.removeEventListener("xf:cheer", cheer);
+  }, [reduced, prefs.visible, dragging]);
+
   function change(patch: Partial<Preferences>) {
     const next = { ...prefs, ...patch };
     setPrefs(next);

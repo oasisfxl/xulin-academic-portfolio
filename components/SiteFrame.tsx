@@ -18,7 +18,6 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       <CompanionProvider>
         <div className="studio-route min-h-screen">
           <PageTransition>{children}</PageTransition>
-          <FreeCompanions />
         </div>
       </CompanionProvider>
     );

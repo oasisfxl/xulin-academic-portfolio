@@ -276,21 +276,19 @@ export function AlbumShowcase({ projects }: { projects: Project[] }) {
               <span>{String(count).padStart(2, "0")}</span>
             </div>
             <div className="gallery-controls">
-              {!reduced && (
-                <button
-                  type="button"
-                  className="icon-button"
-                  aria-label={
-                    paused
-                      ? "Play automatic browsing"
-                      : "Pause automatic browsing"
-                  }
-                  title={paused ? "Play" : "Pause"}
-                  onClick={() => setPaused(!paused)}
-                >
-                  {paused ? <Play size={14} /> : <Pause size={14} />}
-                </button>
-              )}
+              <button
+                type="button"
+                className="icon-button gallery-autoplay"
+                aria-label={
+                  paused
+                    ? "Play automatic browsing"
+                    : "Pause automatic browsing"
+                }
+                title={paused ? "Play" : "Pause"}
+                onClick={() => setPaused(!paused)}
+              >
+                {paused ? <Play size={14} /> : <Pause size={14} />}
+              </button>
               <button
                 type="button"
                 className="icon-button"

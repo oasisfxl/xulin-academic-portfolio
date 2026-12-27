@@ -187,6 +187,7 @@
 }
 .companion[data-hidden] {
   opacity: 0;
+  pointer-events: none;
   cursor: grabbing;
 }
 .companion-sprite,
@@ -350,7 +351,7 @@
 .companion:not([data-rest]) .companion-emote:not(.night) {
   animation: companion-sign 1.8s var(--ease-out) both;
 }
-body:has(.companion-held) {
+body:has(.companion-held:not([data-flying])) {
   cursor: grabbing;
   user-select: none;
 }
@@ -361,9 +362,19 @@ body:has(.companion-held) {
   z-index: 100;
   aspect-ratio: 1;
   pointer-events: none;
+  touch-action: none;
   filter: drop-shadow(0 9px 7px #18112325);
 }
-.companion-held:not([data-rest]) .companion-sprite {
+.companion-held[data-flying] {
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  will-change: transform;
+}
+.companion-held[data-flying] .companion-sprite {
+  transform: rotate(var(--pitch,0deg)) scale(calc(1 + var(--squash,0)), calc(1 - var(--squash,0)));
+}
+.companion-held:not([data-rest],[data-flying]) .companion-sprite {
   transform-origin: 50% 15%;
   animation: var(--pickup) ease-in-out infinite alternate;
 }

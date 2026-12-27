@@ -3,7 +3,8 @@
 import { Appearance } from "./Appearance";
 import { useLanguage } from "@/components/LanguageProvider";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { SquarePen, Menu, X } from "lucide-react";
+import { Applause } from "./Applause";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -18,6 +19,9 @@ const navItems = [
 
 export function Navbar() {
   const pathname = usePathname();
+  const likePath = /^\/(projects|notes)\/[^/]+$/.test(pathname)
+    ? pathname
+    : "/";
   const { language, t, toggleLanguage } = useLanguage();
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
@@ -93,10 +97,7 @@ export function Navbar() {
           >
             {language === "en" ? "中" : "EN"}
           </button>
-          <Link href="/studio" className="studio-link">
-            Studio
-            <SquarePen size={15} />
-          </Link>
+          <Applause key={likePath} path={likePath} />
           <button
             className="icon-button mobile-menu-button"
             type="button"

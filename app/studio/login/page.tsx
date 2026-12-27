@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Studio Login", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Flux · Sign in", robots: { index: false, follow: false } };
 
 const errorMessages: Record<string, string> = {
   config: "The production OAuth environment is incomplete.",
-  forbidden: "This GitHub account is not authorized for the Studio.",
+  forbidden: "This GitHub account is not authorized for device management.",
   identity: "GitHub identity verification failed. Please try again.",
   network: "GitHub could not be reached from the server. Please try again.",
   state: "The login request expired or could not be verified. Please start again.",
@@ -27,10 +27,10 @@ export default async function StudioLoginPage({
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.025)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.025)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:linear-gradient(to_bottom,black,transparent_88%)]" />
       <div className="relative w-full max-w-md border-y border-white/10 py-12">
         <span className="grid h-11 w-11 place-items-center rounded-[7px] border border-white/12 bg-white/[0.045] text-xl font-medium text-white">F</span>
-        <p className="mt-8 text-xs uppercase text-antique/72">Private workspace</p>
-        <h1 className="mt-4 text-4xl font-medium text-white">Content Studio</h1>
+        <p className="mt-8 text-xs uppercase text-antique/72">Device management</p>
+        <h1 className="mt-4 text-4xl font-medium text-white">Flux</h1>
         <p className="mt-4 max-w-sm text-sm leading-7 text-white/48">
-          Use the authorized GitHub account to write, upload media, and publish research content.
+          Sign in with the site owner&apos;s GitHub account to manage devices and site appearance.
         </p>
         {error ? (
           <p className="mt-5 rounded-[6px] border border-red-300/20 bg-red-300/[0.04] px-4 py-3 text-sm leading-6 text-red-200/72">

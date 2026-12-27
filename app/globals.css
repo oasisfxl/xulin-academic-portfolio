@@ -320,7 +320,6 @@ button:disabled {
 }
 .desktop-nav,
 .nav-utilities,
-.studio-link,
 .segments,
 .segments button,
 .quiet-link,
@@ -378,19 +377,8 @@ button:disabled {
 .language-toggle:hover {
   background: var(--tint);
 }
-.studio-link {
-  border-left: 1px solid var(--line-strong);
-  gap: 8px;
-  font-size: 14px;
-  padding-left: 18px;
-  margin-left: 6px;
-}
-.studio-link svg,
 .hero-links svg {
   transition: transform 0.35s var(--ease-out);
-}
-.studio-link:hover svg {
-  transform: rotate(-10deg);
 }
 .mobile-navigation,
 .mobile-menu-button {
@@ -909,8 +897,13 @@ body:has(dialog[open]) {
   display: flex;
   gap: 10px;
 }
-.gallery-controls > button:first-child {
+.gallery-controls > .gallery-autoplay {
   border-color: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-controls > .gallery-autoplay {
+    display: none;
+  }
 }
 .gallery-preview {
   position: fixed;
@@ -1439,11 +1432,6 @@ body:has(dialog[open]) {
   }
   .brand-name {
     font-size: 14px;
-  }
-  .studio-link {
-    padding-left: 10px;
-    gap: 5px;
-    font-size: 13px;
   }
   .home-hero {
     display: flex;

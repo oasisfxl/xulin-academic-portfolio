@@ -27,12 +27,18 @@ type Grab = {
   y: number;
   moved: boolean;
   offset: Point;
+  trail: (Point & { time: number })[];
   timer?: ReturnType<typeof setTimeout>;
   target?: Target;
 };
 
 // Only land on whitespace owned by a shelf, never on a link, text or a clipped copy.
-function nearest(x: number, y: number, span: number): Target | undefined {
+function nearest(
+  x: number,
+  y: number,
+  span: number,
+  tossed = false,
+): Target | undefined {
   // The invisible strip above a cover is not a magnet: aim with the feet.
   let distance = 23;
   let target: Target | undefined;
@@ -50,12 +56,15 @@ function nearest(x: number, y: number, span: number): Target | undefined {
       rect.top > innerHeight
     )
       continue;
-    if (x < left || x > right) continue;
+    const gap = Math.max(0, left - x, x - right);
+    if (gap > (tossed ? span * 0.4 : 0)) continue;
     const center = Math.max(left + span / 2, Math.min(x, right - span / 2));
-    const d = Math.min(
-      Math.abs(y + span * 0.365 - rect.bottom),
-      Math.abs(y - rect.bottom),
-    );
+    const d =
+      gap * 0.5 +
+      Math.min(
+        Math.abs(y + span * 0.365 - rect.bottom),
+        Math.abs(y - rect.bottom),
+      );
     if (d < distance) {
       distance = d;
       target = {
@@ -225,6 +234,7 @@ function Resident({
   const ghost = useRef<HTMLDivElement>(null);
   const grab = useRef<Grab | null>(null);
   const [origin, setOrigin] = useState<{ x: number; y: number }>();
+  const flight = useRef<{ stop?: () => void } | null>(null);
   const [watch, setWatch] = useState(false);
   const suppressClick = useRef(false);
   const [menu, setMenu] = useState<Point>();
@@ -251,12 +261,39 @@ function Resident({
       const current = grab.current;
       if (current?.timer) clearTimeout(current.timer);
       if (current?.target) delete current.target.element.dataset.landing;
-      if (current?.moved) lift(undefined);
+      if (current?.moved || flight.current) lift(undefined);
+      flight.current?.stop?.();
+      flight.current = null;
     },
     [lift],
   );
 
-  function start(e: PointerEvent<HTMLButtonElement>) {
+  useEffect(() => {
+    if (!origin) return;
+    const cancel = () => {
+      const current = grab.current;
+      if (current?.target) delete current.target.element.dataset.landing;
+      if (current?.timer) clearTimeout(current.timer);
+      grab.current = null;
+      flight.current?.stop?.();
+      flight.current = null;
+      setOrigin(undefined);
+      lift(undefined);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") cancel();
+    };
+    window.addEventListener("resize", cancel);
+    document.addEventListener("visibilitychange", cancel);
+    document.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("resize", cancel);
+      document.removeEventListener("visibilitychange", cancel);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [origin, lift]);
+
+  function start(e: PointerEvent<HTMLElement>) {
     e.stopPropagation();
     if (
       e.pointerType === "touch" &&
@@ -267,7 +304,13 @@ function Resident({
       openMenu(e.clientX, e.clientY);
       return;
     }
-    if (!e.isPrimary || e.button !== 0 || dragging) return;
+    const caught = !!flight.current && e.currentTarget === ghost.current;
+    if (!e.isPrimary || e.button !== 0 || (dragging && !caught)) return;
+    if (caught) {
+      flight.current?.stop?.();
+      flight.current = null;
+    }
+
     const box = e.currentTarget.getBoundingClientRect();
     const { clientX: x, clientY: y } = e;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -277,18 +320,20 @@ function Resident({
       x,
       y,
       offset: { x: box.x + box.width / 2 - x, y: box.y + box.height / 2 - y },
-      moved: false,
+      moved: caught,
+      trail: [{ x, y, time: e.timeStamp }],
       timer:
-        e.pointerType === "touch"
+        e.pointerType === "touch" && !caught
           ? setTimeout(() => openMenu(x, y), 480)
           : undefined,
     };
   }
 
-  function move(e: PointerEvent<HTMLButtonElement>) {
+  function move(e: PointerEvent<HTMLElement>) {
     const current = grab.current;
     if (!current || current.pointer !== e.pointerId) {
       if (
+        !flight.current &&
         name === "Gemini" &&
         !reduced &&
         !asleep &&
@@ -310,11 +355,15 @@ function Resident({
       if (Math.hypot(e.clientX - current.x, e.clientY - current.y) < 5) return;
       clearTimeout(current.timer);
       current.moved = true;
+      if (!reduced) void import("./flight").catch(() => {});
       suppressClick.current = true;
       lift(name);
       setOrigin({ x, y });
       setWatch(false);
     }
+    current.trail.push({ x: e.clientX, y: e.clientY, time: e.timeStamp });
+    while (current.trail.length > 2 && current.trail[1].time < e.timeStamp - 72)
+      current.trail.shift();
     if (ghost.current) ghost.current.style.transform = translate(x, y);
     const target = nearest(x, y, span);
     if (current.target?.element !== target?.element && current.target)
@@ -326,7 +375,45 @@ function Resident({
     current.target = target;
   }
 
-  function end(e: PointerEvent<HTMLButtonElement>) {
+  function place({ x, y }: Point, tossed = false) {
+    flight.current = null;
+    setOrigin(undefined);
+    lift(undefined);
+    const target = nearest(x, y, span, tossed);
+    if (target) interact(name, { seat: target.seat, x: target.x });
+    else {
+      const point = clampToView(x, y, span);
+      // Only automatic landings yield to links and reading surfaces. A deliberate
+      // drop still belongs to the visitor, including in narrow gutters.
+      if (tossed) {
+        const blocked = (cx: number) =>
+          [-0.32, 0, 0.32].some((dx) =>
+            [-0.32, 0, 0.32].some((dy) =>
+              document
+                .elementFromPoint(cx + span * dx, point.y + span * dy)
+                ?.closest(
+                  "a,button,input,textarea,[role=button],.doc-prose,h1,h2,h3,p,figure,video",
+                ),
+            ),
+          );
+        if (blocked(point.x)) {
+          const edge = span / 2 + 2;
+          const clear = [edge, innerWidth - edge]
+            .sort((a, b) => Math.abs(a - x) - Math.abs(b - x))
+            .find((cx) => !blocked(cx));
+          if (clear === undefined) return;
+          point.x = clear;
+        }
+      }
+      interact(name, {
+        seat: "free",
+        x: point.x / innerWidth,
+        y: point.y / innerHeight,
+      });
+    }
+  }
+
+  function end(e: PointerEvent<HTMLElement>) {
     const current = grab.current;
     if (!current || current.pointer !== e.pointerId) return;
     e.stopPropagation();
@@ -334,22 +421,53 @@ function Resident({
     grab.current = null;
     if (!current.moved) return;
     if (current.target) delete current.target.element.dataset.landing;
-    setOrigin(undefined);
-    lift(undefined);
-    if (e.type === "pointerup") {
-      const x = e.clientX + current.offset.x;
-      const y = e.clientY + current.offset.y;
-      const target = nearest(x, y, span);
-      if (target) interact(name, { seat: target.seat, x: target.x });
-      else {
-        const point = clampToView(x, y, span);
-        interact(name, {
-          seat: "free",
-          x: point.x / innerWidth,
-          y: point.y / innerHeight,
-        });
-      }
+    if (e.type !== "pointerup") {
+      setOrigin(undefined);
+      lift(undefined);
+      return;
     }
+    const x = e.clientX + current.offset.x;
+    const y = e.clientY + current.offset.y;
+    const first =
+      current.trail.find((p) => e.timeStamp - p.time <= 100) ??
+      current.trail[current.trail.length - 1];
+    const last = current.trail[current.trail.length - 1];
+    const prior = current.trail[current.trail.length - 2];
+    const sample =
+      first === last && prior && last.time - prior.time < 150 ? prior : first;
+    const seconds = Math.max(0.03, (e.timeStamp - sample.time) / 1000);
+    const vx = (e.clientX - sample.x) / seconds,
+      vy = (e.clientY - sample.y) / seconds;
+    const speed = Math.hypot(vx, vy);
+    const flick =
+      speed > 520 &&
+      e.timeStamp - last.time < 85 &&
+      Math.hypot(e.clientX - current.x, e.clientY - current.y) >= 18;
+    if (!flick || reduced) return place({ x, y });
+    const pending: { stop?: () => void } = {};
+    flight.current = pending;
+    const view = viewport();
+    const start = clampToView(x, y, span, view);
+    const factor = Math.min(
+      0.92,
+      Math.min(2300, view.width * 2.4 + 650) / speed,
+    );
+    void import("./flight")
+      .then(({ throwCompanion }) => {
+        if (!ghost.current || flight.current !== pending) return;
+        pending.stop = throwCompanion(
+          ghost.current,
+          name,
+          start,
+          { x: vx * factor, y: vy * factor },
+          span,
+          view.header,
+          (p) => place(p, true),
+        );
+      })
+      .catch(() => {
+        if (flight.current === pending) place(start);
+      });
   }
   function translate(x: number, y: number) {
     return "translate3d(" + (x - span / 2) + "px," + (y - span / 2) + "px,0)";
@@ -457,6 +575,13 @@ function Resident({
           <div
             ref={ghost}
             className="companion-held"
+            aria-hidden="true"
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerCancel={end}
+            onLostPointerCapture={end}
+            onClick={(e) => e.stopPropagation()}
             data-name={name}
             data-rest={reduced || undefined}
             style={{ width: span, transform: translate(origin.x, origin.y) }}

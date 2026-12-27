@@ -1,0 +1,77 @@
+.device-settings {
+  margin-inline: auto;
+  padding: 36px 0;
+  width: min(640px, calc(100% - 40px));
+}
+.device-settings :is(header, a),
+.device-settings > section {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.device-settings a,
+.device-settings p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.device-settings a:hover {
+  color: var(--accent);
+}
+.device-settings header > a:first-child {
+  margin-right: auto;
+}
+.device-settings h1 {
+  font-size: 60px;
+  margin: 14vh 0 26px;
+}
+.device-settings h2 {
+  font-size: 19px;
+  font-weight: 550;
+}
+.device-settings > section {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-block: 1px solid var(--line);
+  padding: 26px 0;
+  margin-bottom: 24px;
+}
+.flux-devices {
+  margin: auto;
+  width: min(430px, 94vw);
+  padding: 22px;
+  white-space: normal;
+  font-size: 14px;
+}
+.flux-devices section {
+  display: grid;
+  gap: 18px;
+}
+.flux-devices section > div,
+.flux-devices button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.flux-devices button,
+.flux-devices input {
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.flux-devices button {
+  transition: background-color 0.2s;
+}
+.flux-devices button:hover {
+  background: var(--line);
+}
+.flux-devices input {
+  min-width: 0;
+  flex: 1;
+}
+.flux-devices p,
+.flux-devices small {
+  color: var(--muted);
+  line-height: 1.55;
+}

@@ -200,7 +200,7 @@ export async function authorize(request: Request, pair: boolean) {
   const match = /^Bearer ([a-f0-9]{24})\.([\w-]{43})$/.exec(
     request.headers.get("authorization") || "",
   );
-  const msg = "授权无效或已过期，请在 Studio 重新配对";
+  const msg = "授权无效或已过期，请在网站的 Flux 设备管理页重新配对";
   insist(match, msg, 401);
   const [, id, secret] = match;
   const key = devices + id;
